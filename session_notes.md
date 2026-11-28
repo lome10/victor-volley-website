@@ -541,9 +541,34 @@ Modello Excel del dirigente analizzato; scelte dell'utente: importo libero (una 
 - Backup prima della scrittura: backups/2026-11-16/ (firestore-partite.json, firestore-siteData-girone.json).
 - Verificato da fuori (REST) e sulla pagina /calendario: classifica Girone B con Victor 3V 0P 9 punti. NON verificato: voce nel registro modifiche dell'admin (la callback di savePartita ha dato un oggetto d'errore ma il documento e' stato scritto); telefono; le altre pagine (home, squadre) con i risultati nuovi.
 
+### 2026-11-16 (sera) — Ernesta n.4: Shop merchandising (VVW-20), SOLO LOCALE, NON committato
+- **Decisione di Lorenzo**: lasciare in locale (deve ancora inserire foto, prezzi e il resto). NIENTE commit ne push finche non lo dice lui.
+- **File nuovi**: shop.html, css/shop.css, js/pages/shop-1.js, api/shop-richiesta.js, api/_shop-logic.js, js/admin/shop.js, scripts/check-shop.js. **Modificati**: js/components.js (voce Shop nel menu), api/sitemap.js, js/form-validate.js (opzione url), js/admin.js (sezione Shop, backup), admin.html (menu, sezione, script), firestore.rules (richiesteShop: segreteria), scripts/check-rules.js, package.json (check-shop nei test), ?v= degli HTML (stamp-versions).
+- **Come funziona**: modulo su /shop -> POST /api/shop-richiesta -> salva su Firestore richiesteShop + email al club (victorvolley@libero.it) e conferma al cliente (Brevo). Pagamento alla consegna. Admin: sezione Shop (stato, nota interna, filtri).
+- **Provato**: npm test verde (25 verifiche nuove su API con Firestore/Brevo finti); pagina /shop identica al sito; sezione admin con pagina di prova (stato, nota, filtri, errori, HTML protetto).
+- **NON provato**: invio reale (serve deploy + FIREBASE_SERVICE_ACCOUNT e BREVO_* su Vercel), form pubblico contro l API vera, admin con login vero, regole Firestore con emulatore (npm run test:rules, serve Java).
+- **Prima di pubblicare**: deploy delle regole Firestore (richiesteShop) PRIMA del codice; foto e prezzi; provare una richiesta vera e cancellarla.
+
+### 2026-11-21 — Anselmo n.3: Under 19 Victor-Ruffano da Set Point Pulse
+- Richiesta di Lorenzo. Da SPP-YGEU: Victor 1-3 M.B. Volley Ruffano (25-18 22-25 15-25 20-25), giocata il 19/11 alle 18:00 al Pallone Tensostatico di Melissano (sul sito era 17/11, Palazzetto ARKE).
+- Scritto da browser con admin loggato: `partite/m1791636189776` (conclusa, 1-3, data e palazzetto; loghi originali Cloudinary) e `siteData/girone` u19-125 (risultato + parziali). Riletto dal server; visto su /calendario#under-19. Backup prima: backups/2026-11-21/.
+- NON fatto: Astra-Flyarmida 3-0 (18/11, u19-126) ancora senza risultato sul sito; classifica U19 quindi incompleta. Non provato da telefono.
+- Poi, su ok di Lorenzo: Astra-Flyarmida 3-0 (25-13 25-22 25-12) in `siteData/girone` u19-126. Classifica U19 sul sito: Astra 12, Flyarmida 9, Ruffano 6, Spongano 2, Victor 1. Giornata 5 completa.
+
+### 2026-11-23 — Anselmo n.3: risultati 4a giornata Prima Divisione B (VVW-35)
+- Richiesta di Lorenzo ("partite di ieri"). Da Set Point Pulse (Girone B, giornata 4 del 21-22/11): Ruffano-Parabita 2-3, Galatina-Cutrofiano 3-0, Flyarmida-Alezio 1-3, Victor-Nardo 3-1 (28-26 23-25 31-29 25-21), Astra-Galatone 1-3, Aradeo-Supersano 1-3.
+- Scritto da browser con admin loggato (lettura dal server prima e dopo): `siteData/girone` p1d-287..292 (set + parziali; Prima Divisione ora 24 risultati) e `partite/m1p1d292` conclusa 3-1 (update dei soli 3 campi, niente voce nel registro modifiche). Backup prima: backups/2026-11-23/.
+- Visto su /calendario: classifica Galatina 12, Victor 12, Alezio 11. NON provato: telefono, home. Palazzetto Victor-Nardo: SPP dice Pallone Tensostatico, sul sito resta ARKE (non cambiato).
+
 - **Nessuna modifica a questo repo (2026-11-21, Dino n.1)**: sessione su Set Point Pulse (modalita' sponsor in `/display`, notifiche, idea di lettura del tabellone SportCam, correzione di una partita); fatte solo foto e grafiche: tavola "Full time Victor 1-3 Ruffano" nel canvas Claude Design e foto corrette con logo Victor in `Downloads`. Dettagli in `set-point-pulse/SESSION_NOTES.md`.
 
 - **Nessuna modifica a questo repo (2026-11-21 pomeriggio, Dino n.1)**: sessione su Set Point Pulse (notifiche iOS, prova di lettura delle dirette SportCam); dettagli in `set-point-pulse/SESSION_NOTES.md`.
 
 - **App per telefono VVW-37 (2026-11-26, Dino n.1 + Geppetto n.2)**: solo in locale, NIENTE push. `/api/app-pubblico` (7ad93af, 46a3a15, smistato da api/sitemap.js; provato in locale sui dati veri in sola lettura) e `mobile/` (974ebd1, 62bb60e: barra alta, menu e piede come il sito, pagine vuote). Lorenzo: app uguale al sito, pubblicata da Lome Labs. NON provati: telefono, menu a schermo, endpoint su Vercel. Prima del push: git fetch. Il package.json e' anche tra i file dello Shop locale sull'altro PC (possibile conflitto).
 - **VVW-37, chiusura 26/11**: online `/api/app-pubblico` (verificato da Geppetto, sitemap identica). News e articolo nell'app fatti (anteprima web con i dati veri, 21 test). DA FARE: prova sul telefono (Expo Go) PRIMA di andare avanti; correlati come il sito (serve un campo dall'API); loghi sponsor rifilati; correlati con riga, puntini e scatto; elenchi senza stile, link relativi e immagini nel testo; poi Home, Calendario, Squadre, Galleria, Partner, Contatti, Diretta, Chiedi a Victor, aree riservate. In attesa di Lorenzo: menu in alto al posto della barra in basso, identificativo it.victorvolley.app, editore Lome Labs, notifiche.
+
+### 2026-11-28 — Anselmo n.3: preventivato a mano per «Materiali sponsor» nelle Spese
+- Richiesta di Lorenzo: cambiando il preventivato di Abbigliamento pezzi/stampe tornava come prima (la tabella Materiali sponsor lo ricalcola a ogni ridisegno; cancellata, la voce si ricrea).
+- Ora: cambiato dal pannello laterale = segno `preventivatoManuale`, la tabella non lo riscrive ne lo cancella; pulsante «Torna al calcolo dalla tabella». Commit 7985123 (ramo vvw-preventivato-manuale, worktree C:/wt-vvw-prevmanuale), npm test verde. Push: Dino.
+- NON provato: pannello vero col login. NON cambiato: cancellare una voce automatica la fa ancora ricreare. Pushato da Dino (7985123). Il commit doppione c4133ec sul main locale e' stato tolto (reset --soft, poi ripristinati i soli 4 file miei; modifiche shop di Ernesta intatte).
+- (Anselmo 28/11) IVA spese = parte del prezzo, solo IVA sponsor da versare: 09d6045 pushato da Dino; Riepilogo IVA/saldo/speso cambiano (esempio nel test). NON provato col login.
