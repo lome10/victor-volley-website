@@ -59,6 +59,42 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // Mail con la stessa grafica delle notifiche di Web3Forms usate finora (richiesta di Lorenzo, 03/12).
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const NASCOSTI = new Set(['subject', 'from_name', 'modulo_id', 'botcheck']);
+// Voci del browser che nella mail confondono (restano salvate nell'archivio).
+const DISPOSITIVO_NASCOSTI = new Set(['connessione']);
+
+/** Riga "documento" del browser -> parole semplici, es. "PC Windows 10/11, Chrome 158". La riga intera resta nell'archivio. */
+export function dispositivoLeggibile(ua) {
+  const u = String(ua || '');
+  if (!u) return '-';
+  let so = 'dispositivo sconosciuto', m;
+  if ((m = u.match(/iPhone OS (\d+)[_.]?(\d+)?/))) so = `iPhone, iOS ${m[1]}${m[2] ? '.' + m[2] : ''}`;
+  else if ((m = u.match(/iPad.*?OS (\d+)[_.]?(\d+)?/))) so = `iPad, iPadOS ${m[1]}${m[2] ? '.' + m[2] : ''}`;
+  else if ((m = u.match(/Android (\d+(?:\.\d+)?)(?:; ([^;)]+))?/))) {
+    const modello = (m[2] || '').replace(/\s*Build\/.*$/, '').trim();
+    so = `telefono/tablet Android ${m[1]}${modello && modello !== 'K' ? ' (modello ' + modello + ')' : ''}`;
+  }
+  else if (/Windows NT 10\.0/.test(u)) so = 'PC Windows 10/11';
+  else if ((m = u.match(/Windows NT (\d+\.\d+)/))) so = `PC Windows (NT ${m[1]})`;
+  else if (/Macintosh|Mac OS X/.test(u)) so = 'Mac (macOS)';
+  else if (/CrOS/.test(u)) so = 'Chromebook';
+  else if (/Linux/.test(u)) so = 'PC Linux';
+  let br = 'browser sconosciuto';
+  const v = re => { const x = u.match(re); return x ? x[1] : ''; };
+  if (/Instagram/.test(u)) br = 'app Instagram';
+  else if (/FBAN|FBAV|FB_IAB/.test(u)) br = 'app Facebook';
+  else if (/WhatsApp/.test(u)) br = 'app WhatsApp';
+  else if (/TikTok|musical_ly|BytedanceWebview/.test(u)) br = 'app TikTok';
+  else if (/Edg(A|iOS)?\//.test(u)) br = 'Edge ' + v(/Edg(?:A|iOS)?\/(\d+)/);
+  else if (/OPR\/|Opera/.test(u)) br = 'Opera ' + v(/OPR\/(\d+)/);
+  else if (/SamsungBrowser/.test(u)) br = 'Samsung Internet ' + v(/SamsungBrowser\/(\d+)/);
+  else if (/CriOS\//.test(u)) br = 'Chrome ' + v(/CriOS\/(\d+)/);
+  else if (/FxiOS\//.test(u)) br = 'Firefox ' + v(/FxiOS\/(\d+)/);
+  else if (/Firefox\//.test(u)) br = 'Firefox ' + v(/Firefox\/(\d+)/);
+  else if (/Chrome\//.test(u)) br = 'Chrome ' + v(/Chrome\/(\d+)/);
+  else if (/Safari\//.test(u)) br = 'Safari ' + v(/Version\/(\d+(?:\.\d+)?)/);
+  else if (/curl\//.test(u)) br = 'programma curl (non un browser)';
+  return `${so}, ${br.trim()}`;
+}
 const etichetta = k => { const t = k.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 const campo = (k, v, colore = '#3548cc') => `<div style="margin-bottom: 16px; padding-bottom: 8px;"><div style="font-weight: bold; color: ${colore}; font-size: 14px; margin-bottom: 4px; font-family: ${FONT};">${esc(k)}</div><div style="color: #333; font-size: 16px; font-family: ${FONT};">${esc(v).replace(/\n/g, '<br>')}</div></div>`;
 
@@ -68,10 +104,10 @@ export function htmlMail(rec) {
   const tecnici = [
     ['Indirizzo IP', rec.ip || '-'], ['Porta sorgente', rec.porta ?? '-'],
     ['Data e ora (Italia)', ora], ['Data e ora (UTC)', rec.ricevuto_utc],
-    ['Dispositivo / browser', rec.user_agent || '-'],
+    ['Dispositivo', dispositivoLeggibile(rec.user_agent)],
     ['Paese / citta\' (stima dall\'IP)', [rec.paese, rec.citta].filter(Boolean).join(' / ') || '-'],
     ['Rete (ASN)', rec.provider_asn || '-'],
-    ...Object.entries(rec.dispositivo || {}).filter(([, v]) => v).map(([k, v]) => [etichetta(k), v]),
+    ...Object.entries(rec.dispositivo || {}).filter(([k, v]) => v && !DISPOSITIVO_NASCOSTI.has(k)).map(([k, v]) => [etichetta(k), v]),
     ['Codice richiesta', rec.id]
   ].map(([k, v]) => `<tr><td style="padding: 3px 8px 3px 0; color: #999999; font-size: 12px; vertical-align: top; white-space: nowrap; font-family: ${FONT};">${esc(k)}</td><td style="padding: 3px 0; color: #333; font-size: 12px; font-family: ${FONT}; word-break: break-all;">${esc(v)}</td></tr>`).join('');
   return `<html><head><meta name="viewport" content="width=device-width" /><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /></head>
