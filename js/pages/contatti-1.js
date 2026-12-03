@@ -17,7 +17,7 @@
     error: document.getElementById('contactFormError'),
     payload: function(){
       return {
-        access_key: 'c7fbab29-7da0-4cef-ade0-7ae64a201e97',
+        modulo_id: 'contatti',
         subject: val('c-oggetto'),
         from_name: val('c-nome'),
         nome: val('c-nome'),

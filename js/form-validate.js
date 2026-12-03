@@ -64,6 +64,32 @@ var VVForm = (function () {
     btn.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
 
+  /* VVW-47: i moduli vanno al servizio del Victor su AWS (CloudFront), che registra IP, porta,
+     data e ora di chi scrive (richiesta della Polizia Postale). Niente piu' Web3Forms. */
+  var MODULI_URL = 'https://d12s2667iqzzbg.cloudfront.net/';
+
+  /* Dati tecnici del browser allegati al messaggio (scritti nella Privacy). */
+  function dispositivo() {
+    var d = {};
+    try {
+      var n = navigator, s = window.screen || {};
+      d.schermo = (s.width || '?') + 'x' + (s.height || '?') + ' @' + (window.devicePixelRatio || 1);
+      d.finestra = window.innerWidth + 'x' + window.innerHeight;
+      d.fuso_orario = (Intl.DateTimeFormat().resolvedOptions().timeZone) || '';
+      d.ora_dispositivo = new Date().toString();
+      d.lingue = (n.languages || [n.language]).join(', ');
+      d.piattaforma = (n.userAgentData && n.userAgentData.platform) || n.platform || '';
+      d.mobile = n.userAgentData ? String(n.userAgentData.mobile) : '';
+      d.touch = String(n.maxTouchPoints || 0);
+      d.memoria_gb = n.deviceMemory ? String(n.deviceMemory) : '';
+      d.cpu = n.hardwareConcurrency ? String(n.hardwareConcurrency) : '';
+      d.connessione = (n.connection && n.connection.effectiveType) || '';
+      d.pagina = location.href;
+      d.provenienza = document.referrer || '';
+    } catch (e) { /* niente: il messaggio parte lo stesso */ }
+    return d;
+  }
+
   /* POST JSON con timeout; risolve con l'oggetto risposta, rifiuta su errore di rete o timeout. */
   function send(url, payload, timeoutMs) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -93,7 +119,9 @@ var VVForm = (function () {
       opts.error.style.display = 'none';
       if (!validate(form)) return;
       setBusy(btn, true, opts.busyLabel);
-      send('https://api.web3forms.com/submit', opts.payload())
+      var dati = opts.payload();
+      dati._dispositivo = dispositivo();
+      send(MODULI_URL, dati)
         .then(function (data) {
           setBusy(btn, false);
           if (data && data.success) { form.reset(); show(opts.success); } else { show(opts.error); }

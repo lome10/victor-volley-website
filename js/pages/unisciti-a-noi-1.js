@@ -10,7 +10,7 @@
     payload: function(){
       var nome = val('nome'), cognome = val('cognome');
       return {
-        access_key: 'c7fbab29-7da0-4cef-ade0-7ae64a201e97',
+        modulo_id: 'unisciti',
         subject: 'Richiesta informazioni: ' + nome + ' ' + cognome,
         from_name: nome + ' ' + cognome,
         nome: nome,

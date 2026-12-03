@@ -10,7 +10,7 @@
     payload: function () {
       var azienda = val('sp-azienda'), referente = val('sp-referente');
       return {
-        access_key: 'c7fbab29-7da0-4cef-ade0-7ae64a201e97',
+        modulo_id: 'sponsor',
         subject: 'Richiesta partnership: ' + azienda,
         from_name: referente + ' (' + azienda + ')',
         modulo: 'Diventa partner',
