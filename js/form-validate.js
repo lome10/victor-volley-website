@@ -90,6 +90,24 @@ var VVForm = (function () {
     return d;
   }
 
+  /* VVW-55: modello del telefono e versione del sistema, che Chrome/Edge/Samsung Internet danno solo se
+     richiesti (Client Hints). Safari e Firefox non li hanno: si va avanti senza. Al massimo 1,5 secondi. */
+  function dettagliDispositivo(d) {
+    var uad = navigator.userAgentData;
+    if (!uad || typeof uad.getHighEntropyValues !== 'function') return Promise.resolve(d);
+    var richiesta = uad.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList'])
+      .then(function (h) {
+        if (h.model) d.modello = h.model;
+        if (h.platformVersion) d.versione_sistema = (h.platform || d.piattaforma || '') + ' ' + h.platformVersion;
+        if (h.fullVersionList && h.fullVersionList.length) {
+          d.browser_completo = h.fullVersionList.map(function (b) { return b.brand + ' ' + b.version; }).join(', ');
+        }
+        return d;
+      }, function () { return d; });
+    var attesa = new Promise(function (ok) { setTimeout(function () { ok(d); }, 1500); });
+    return Promise.race([richiesta, attesa]).catch(function () { return d; });
+  }
+
   /* POST JSON con timeout; risolve con l'oggetto risposta, rifiuta su errore di rete o timeout. */
   function send(url, payload, timeoutMs) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -120,8 +138,8 @@ var VVForm = (function () {
       if (!validate(form)) return;
       setBusy(btn, true, opts.busyLabel);
       var dati = opts.payload();
-      dati._dispositivo = dispositivo();
-      send(MODULI_URL, dati)
+      dettagliDispositivo(dispositivo())
+        .then(function (d) { dati._dispositivo = d; return send(MODULI_URL, dati); })
         .then(function (data) {
           setBusy(btn, false);
           if (data && data.success) { form.reset(); show(opts.success); } else { show(opts.error); }
