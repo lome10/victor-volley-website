@@ -49,7 +49,12 @@
   /* VVW-27 (Lorenzo, 18/11): torna dinamico. Se almeno una rata di spesa ha un preventivato, il Preventivato della voce è la somma
      dei preventivati delle rate (come prima di VVW-22, che lo aveva reso un totale a mano); senza rate con preventivato resta a mano.
      Tesseramenti segue sempre le squadre. */
+  /* Lorenzo 07/12: il Preventivato generale si deve poter scrivere a mano anche con i pagamenti sotto. Scritto a mano
+     (preventivatoManuale) i pagamenti non lo cambiano piu', finche' non si preme «Torna alla somma dei pagamenti».
+     La voce Tesseramenti resta sempre calcolata. */
   function _preventivatoSegueRate(voceId) {
+    var v = B._vociSpesa.find(function (x) { return x.id === voceId; });
+    if (v && v.preventivatoManuale && !v.tesseramenti) return false;
     return _voceHaPreventivatoDaSottospese(voceId);
   }
   /* Stato di una sottospesa, ricavato dai due importi — vocabolario diverso per i crediti. */
@@ -397,7 +402,7 @@
         '<td><input type="number" class="dg-table-input" value="' + (s.importoPreventivato || 0) + '" data-sid="' + s.id + '" data-field="importoPreventivato" onchange="DG.saveSottospesaField(this)"></td>' +
         '<td><input type="number" class="dg-table-input" value="' + (s.importo || 0) + '" data-sid="' + s.id + '" data-field="importo" onchange="DG.saveSottospesaField(this)"></td>' +
         '<td><span class="dg-badge dg-badge--' + st.badge + '">' + st.label + '</span></td>' +
-        '<td><input type="date" class="dg-table-input" value="' + esc(s.data || '') + '" data-sid="' + s.id + '" data-field="data" onchange="DG.saveSottospesaField(this)"></td>' +
+        '<td><input type="date" class="dg-table-input" value="' + esc(s.data || '') + '" data-sid="' + s.id + '" data-field="data" onblur="DG.saveSottospesaField(this)"></td>' +
         '<td><input type="text" class="dg-table-input" value="' + esc(s.nota || '') + '" data-sid="' + s.id + '" data-field="nota" onchange="DG.saveSottospesaField(this)"></td>' +
         '<td><button class="dg-btn-icon-only" title="Elimina" onclick="DG.deleteSottospesa(\'' + s.id + '\')">' + B._delIconSm() + '</button></td>' +
         '</tr>';
@@ -471,6 +476,13 @@
     var haSub = _sottospeseSpesaOf(v.id).length > 0, prevDaSub = haSub && _preventivatoSegueRate(v.id);
     var prevRateDiverso = haSub && !prevDaSub && _voceHaPreventivatoDaSottospese(v.id);
     var e = _etichettaVoce(v, _oggiIso());
+    /* Preventivato che segue i pagamenti: il campo mostra la somma. «Toccato» = diverso da quello che il pannello aveva mostrato
+       (non «diverso da quello salvato»: cambiare l'IVA o aggiungere un pagamento non e' scrivere il totale a mano). Se e' stato
+       toccato e il pannello si ridisegna (pagamento aggiunto prima del Salva), il numero scritto resta. */
+    var visto = B._speDPrevVisto && B._speDPrevVisto.id === v.id ? B._speDPrevVisto : null;
+    var prevToccato = !!(visto && bozza && bozza.speDPrev != null && (+bozza.speDPrev || 0) !== (+visto.val || 0));
+    var prevNelCampo = (prevDaSub ? prevToccato : (bozza && bozza.speDPrev != null)) ? bozza.speDPrev : (prevMostrato || 0);
+    if (!prevToccato) B._speDPrevVisto = { id: v.id, val: prevNelCampo };
     root.innerHTML = '<div class="sp-dr-bg" onclick="DG.speseDrawerChiudi()"></div>' +
       '<aside class="sp-dr" role="dialog" aria-modal="true" aria-label="Voce di spesa ' + esc(v.categoria) + '">' +
       '<header class="sp-dr-h"><div><h3>' + esc(v.categoria) + '</h3><span class="sp-pill sp-pill--' + e.k + '">' + e.t + '</span></div><button type="button" class="dg-btn-ghost dg-btn-sm" id="speDClose" onclick="DG.speseDrawerChiudi()">Chiudi</button></header>' +
@@ -478,7 +490,9 @@
       '<div class="sp-f sp-full"><label for="speDNome">Voce di spesa</label><input type="text" id="speDNome" class="dg-form-input" value="' + esc(val0('speDNome', 'categoria', '')) + '"></div>' +
       '<div class="sp-f"><label for="speDCat">Categoria</label><select id="speDCat" class="dg-form-input">' + _categorieSpesaOptionsHtml(val0('speDCat', 'categoriaSpesaId', '')) + '</select></div>' +
       '<div class="sp-f"><label for="speDData">Data o scadenza</label><input type="date" id="speDData" class="dg-form-input" value="' + esc(val0('speDData', 'dataSpesa', '')) + '"><span class="sp-h">Conta nel Saldo mensile; senza data finisce in «Spese senza data».</span></div>' +
-      '<div class="sp-f"><label for="speDPrev">Preventivato (€)</label><input type="number" id="speDPrev" class="dg-form-input" min="0" step="any" value="' + esc(bozza && bozza.speDPrev != null ? bozza.speDPrev : (prevMostrato || 0)) + '"' + (prevDaSub ? ' readonly' : '') + '>' + (prevDaSub ? '<span class="sp-h">Somma dei preventivati dei pagamenti qui sotto.</span>' : (prevRateDiverso ? '<span class="sp-h">Totale scritto a mano: le rate qui sotto non lo cambiano.</span>' : '')) +
+      '<div class="sp-f"><label for="speDPrev">Preventivato (€)</label><input type="number" id="speDPrev" class="dg-form-input" min="0" step="any" value="' + esc(prevNelCampo) + '"' + (prevDaSub && v.tesseramenti ? ' readonly' : '') + '>' +
+        (prevDaSub ? (v.tesseramenti ? '<span class="sp-h">Somma dei preventivati dei pagamenti qui sotto.</span>' : '<span class="sp-h">Somma dei preventivati dei pagamenti qui sotto. Se lo cambi qui, resta come lo scrivi.</span>')
+          : (prevRateDiverso ? '<span class="sp-h">Totale scritto a mano: i pagamenti qui sotto non lo cambiano. <button type="button" class="dg-btn-ghost dg-btn-sm" data-id="' + esc(v.id) + '" onclick="DG.spesaPreventivatoDaiPagamenti(this.dataset.id)">Torna alla somma dei pagamenti</button></span>' : '')) +
         (!prevDaSub && _voceMateriali(v) ? (v.preventivatoManuale
           ? '<span class="sp-h">Scritto a mano: la tabella «Materiali sponsor» non lo cambia più. <button type="button" class="dg-btn-ghost dg-btn-sm" data-id="' + esc(v.id) + '" onclick="DG.spesaPreventivatoAutomatico(this.dataset.id)">Torna al calcolo dalla tabella</button></span>'
           : '<span class="sp-h">Calcolato dalla tabella «Materiali sponsor». Se lo cambi qui, resta come lo scrivi.</span>') : '') + '</div>' +
@@ -528,7 +542,13 @@
     /* VVW-26: i campi bloccati (somma delle rate) non si salvano dal pannello: dopo aver aggiunto una rata la bozza porta ancora il vecchio 0 e,
        al Salva, azzerava il Già speso appena calcolato. Li aggiorna solo _syncVoceDaSottospese. */
     if (_sottospeseSpesaOf(v.id).length > 0) { delete patch.importoSostenuto; delete patch.importoSostenutoLordo; }
-    if (_preventivatoSegueRate(v.id)) { delete patch.importoPreventivato; delete patch.importoPreventivatoLordo; }
+    if (_preventivatoSegueRate(v.id)) {
+      /* Il campo mostra la somma dei pagamenti: se e' stato cambiato, da ora vale quello scritto a mano (non per Tesseramenti). */
+      var vistoS = B._speDPrevVisto && B._speDPrevVisto.id === v.id ? B._speDPrevVisto : null;
+      if (vistoS && inPrev !== (+vistoS.val || 0) && !v.tesseramenti) {
+        patch.importoPreventivato = nuovo.importoPreventivato; patch.importoPreventivatoLordo = nuovo.importoPreventivatoLordo; patch.preventivatoManuale = true;
+      } else { delete patch.importoPreventivato; delete patch.importoPreventivatoLordo; }
+    }
     /* Preventivato di una voce «Materiali sponsor» cambiato a mano: da ora la tabella non lo riscrive (prima tornava com'era). */
     if ('importoPreventivato' in patch && _voceMateriali(v) && !v.preventivatoManuale) patch.preventivatoManuale = true;
     if (!Object.keys(patch).length) { _chiudiDrawer(); A.avviso('Nessuna modifica da salvare.'); return; }
@@ -543,6 +563,16 @@
     _salvaCampi(v, { preventivatoManuale: false })
       .then(function () { return B._syncMaterialiSpesa ? B._syncMaterialiSpesa() : null; })
       .then(function () { if (B._speseDrawerId === id) _renderDrawer(); A.avviso('«' + v.categoria + '»: il preventivato segue di nuovo la tabella dei materiali.', 'ok'); })
+      .catch(function (e) { A.avviso('Errore: ' + e.message, 'errore'); });
+  };
+
+  /* Il Preventivato torna a essere la somma dei preventivati dei pagamenti. */
+  DG.spesaPreventivatoDaiPagamenti = function (id) {
+    var v = B._vociSpesa.find(function (x) { return x.id === id; });
+    if (!v || !v.preventivatoManuale) return;
+    _salvaCampi(v, { preventivatoManuale: false })
+      .then(function () { return _syncVoceDaSottospese(id); })
+      .then(function () { if (B._speseDrawerId === id) _renderDrawer(); if (B._renderSpese) B._renderSpese(); A.avviso('«' + v.categoria + '»: il preventivato è di nuovo la somma dei pagamenti.', 'ok'); })
       .catch(function (e) { A.avviso('Errore: ' + e.message, 'errore'); });
   };
 
@@ -640,6 +670,9 @@
     if (!s) return;
     if (field === 'descrizione' && !el.value.trim()) { alert('La descrizione non può essere vuota.'); el.value = s.descrizione; return; }
     var isText = field === 'data' || field === 'descrizione' || field === 'nota';
+    /* La data si salva quando si esce dal campo, non a ogni tasto: scrivendo l'anno il browser dava subito «0002», la riga
+       si riordinava e il campo perdeva il cursore (Lorenzo 07/12). Uscendo senza averla cambiata non si scrive niente. */
+    if (field === 'data' && el.value === (s.data || '')) return;
     var old = {}; old[field] = isText ? (s[field] || '') : (s[field] || 0);
     var nv = isText ? (field === 'descrizione' || field === 'nota' ? el.value.trim() : el.value) : (+el.value || 0);
     s[field] = nv;
@@ -657,7 +690,13 @@
             if (tb) {
               var rows = Array.prototype.slice.call(tb.querySelectorAll('tr'));
               var key = function (tr) { var d = tr.querySelector('input[data-field="data"]'), n = tr.querySelector('input[data-field="descrizione"]'); return { data: d ? d.value : '', descrizione: n ? n.value : '' }; };
-              rows.sort(function (x, y) { return _cmpSottospese(key(x), key(y)); }).forEach(function (tr) { tb.appendChild(tr); });
+              var ordinate = rows.slice().sort(function (x, y) { return _cmpSottospese(key(x), key(y)); });
+              /* Si spostano le righe solo se l'ordine cambia, e chi stava scrivendo in un altro campo ritrova il cursore. */
+              if (ordinate.some(function (tr, i) { return tr !== rows[i]; })) {
+                var attivo = document.activeElement;
+                ordinate.forEach(function (tr) { tb.appendChild(tr); });
+                if (attivo && attivo !== document.body && tb.contains(attivo) && document.activeElement !== attivo && attivo.focus) attivo.focus();
+              }
             }
           }
           return;

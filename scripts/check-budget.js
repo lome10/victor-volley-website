@@ -205,19 +205,20 @@ t('Spese: filtri per stato, ricerca e categoria; i testi con HTML vengono escapa
   assert.ok(!els.speseList.innerHTML.includes('<b>X</b>') && els.speseList.innerHTML.includes('&lt;b&gt;X&lt;/b&gt;'));
   B._speseFilterCategoriaId = '__none__'; B._renderSpese(); assert.strictEqual(righe(), 0); assert.ok(/Nessuna voce con questi filtri/.test(els.speseList.innerHTML));
 });
-t('Spese: pannello laterale, «Già speso» e Preventivato bloccati dai pagamenti (VVW-27: dinamico se una rata ha un preventivato)', () => {
+t('Spese: pannello laterale, «Già speso» bloccato dai pagamenti; il Preventivato e\' la loro somma ma si puo\' scrivere a mano (Lorenzo 07/12)', () => {
   const v = voce({ id: 'v9', categoria: 'Evento', importoPreventivato: 2217, importoSostenuto: 1457 });
   const sub = [{ id: 'p1', voceSpesaId: 'v9', tipo: 'spesa', descrizione: 'Catering', importoPreventivato: 900, importo: 900 }];
   const { DG, B, els } = statoSpese([v, voce({ id: 'v8', categoria: 'Semplice', importoPreventivato: 50 })], { _sottospese: sub });
   DG.speseDrawerApri('v9');
   const h = els.speseDrawerRoot.innerHTML;
   assert.ok(h.includes('role="dialog"') && h.includes('Evento') && h.includes('Pagamenti e dettaglio') && h.includes('Catering'));
-  assert.ok(/id="speDPrev"[^>]*readonly/.test(h) && /id="speDSost"[^>]*readonly/.test(h), 'speso e preventivato bloccati (somma delle rate)');
+  assert.ok(/id="speDSost"[^>]*readonly/.test(h), 'speso bloccato (somma delle rate)');
+  assert.ok(!/id="speDPrev"[^>]*readonly/.test(h) && h.includes('Se lo cambi qui, resta come lo scrivi'), 'preventivato dai pagamenti, ma scrivibile');
   const vN = voce({ id: 'vN', categoria: 'Rate senza preventivo', importoPreventivato: 500, importoSostenuto: 100 });
   const stN = statoSpese([vN], { _sottospese: [{ id: 'pN', voceSpesaId: 'vN', tipo: 'spesa', descrizione: 'Acconto', importoPreventivato: 0, importo: 100 }] });
   stN.DG.speseDrawerApri('vN');
   assert.ok(!/id="speDPrev"[^>]*readonly/.test(stN.els.speseDrawerRoot.innerHTML), 'rate senza preventivato: il totale resta a mano');
-  const vT = voce({ id: 'vT', categoria: 'Tesseramenti', importoPreventivato: 300, importoSostenuto: 0 });
+  const vT = voce({ id: 'vT', categoria: 'Tesseramenti', importoPreventivato: 300, importoSostenuto: 0, tesseramenti: true, preventivatoManuale: true });
   const stT = statoSpese([vT], { _sottospese: [{ id: 'pT', voceSpesaId: 'vT', tipo: 'spesa', descrizione: 'Squadra A', importoPreventivato: 300, importo: 0, tesseramentiSquadra: 'Squadra A' }] });
   stT.DG.speseDrawerApri('vT');
   assert.ok(/id="speDPrev"[^>]*readonly/.test(stT.els.speseDrawerRoot.innerHTML), 'Tesseramenti: preventivato calcolato dalle squadre');
@@ -242,6 +243,72 @@ ta('Spese (VVW-26): Salva nel pannello non azzera il «Già speso» calcolato da
   assert.ok(scritture.length === 1 && scritture[0].categoria === 'Vincolo allenatori', 'il nome cambia');
   assert.ok(!('importoSostenuto' in scritture[0]), 'il Già speso non viene riscritto: ' + JSON.stringify(scritture[0]));
   assert.strictEqual(v.importoSostenuto, 80);
+});
+
+/* ---------- Preventivato generale scritto a mano con i pagamenti sotto (Lorenzo 07/12, caso Polisportiva) ---------- */
+ta('Spese: Preventivato generale a mano con i pagamenti sotto: resta, i pagamenti non lo cambiano, e si puo\' tornare alla somma', async () => {
+  const v = voce({ id: 'vP', categoria: 'Polisportiva', importoPreventivato: 290, importoSostenuto: 312.5 });
+  const sub = [{ id: 'a', voceSpesaId: 'vP', tipo: 'spesa', descrizione: 'Settembre', importoPreventivato: 95, importo: 95 }, { id: 'b', voceSpesaId: 'vP', tipo: 'spesa', descrizione: 'Ottobre', importoPreventivato: 95, importo: 95 }, { id: 'c', voceSpesaId: 'vP', tipo: 'spesa', descrizione: 'Novembre', importoPreventivato: 100, importo: 122.5 }];
+  const scritture = [];
+  const dbx = { collection: () => ({ doc: () => ({ update: (p) => { scritture.push(p); return Promise.resolve(); } }) }) };
+  const B = { _currentSeasonId: 's1', _seasons: [{ id: 's1', nome: '2026/2027' }], _vociSpesa: [v], _sottospese: sub, _categorieSpesa: [{ id: 'c1', nome: 'Federazione' }], _renderIvaRiepilogo: noop, _renderStatCards: noop, _renderCharts: noop, _renderBilancio: noop, _delIconSm: () => '', _speseFilterCategoriaId: '', _speseExpanded: {}, _trimestreIvaDaData: () => null };
+  const { DG, els } = caricaSpese(B, dbx);
+  B._renderBilancio = noop;   // bilancio.js lo rimette vero: qui il resto della pagina non c'e'
+  const compila = (prev) => { Object.assign(els.speDNome, { value: 'Polisportiva' }); els.speDCat.value = 'c1'; els.speDPrev.value = prev; els.speDSost.value = '312.5'; els.speDIva.value = ''; els.speDIvaModo.value = 'netto'; els.speDData.value = ''; els.speDDoc.value = ''; els.speDNote.value = ''; };
+  // senza toccarlo: nessuna scrittura del preventivato, nessun segno
+  DG.speseDrawerApri('vP'); compila('290'); els.speDNote.value = 'nota';
+  DG.speseDrawerSalva(); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(scritture.length === 1 && !('importoPreventivato' in scritture[0]) && !('preventivatoManuale' in scritture[0]), JSON.stringify(scritture));
+  // cambiare solo l'IVA (lordo 22%) senza toccare il Preventivato NON lo rende «a mano»
+  scritture.length = 0;
+  DG.speseDrawerApri('vP'); compila('290'); els.speDIva.value = '22'; els.speDIvaModo.value = 'lordo';
+  DG.speseDrawerSalva(); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(scritture.length >= 1 && !scritture.some((p) => 'preventivatoManuale' in p || 'importoPreventivato' in p), JSON.stringify(scritture));
+  Object.assign(v, { ivaAliquota: 0, ivaModo: 'netto', importoPreventivatoLordo: 0, importoSostenutoLordo: 0, importoSostenuto: 312.5 });
+  // scritto 1200 e, PRIMA del Salva, il pannello si ridisegna (pagamento toccato): il 1200 scritto resta nel campo
+  DG.speseDrawerApri('vP'); compila('1200');
+  DG.speseDrawerApri('vP');
+  assert.ok(/id="speDPrev"[^>]*value="1200"/.test(els.speseDrawerRoot.innerHTML), 'il numero scritto non si perde al ridisegno');
+  // non toccato: al ridisegno segue la somma nuova, non la bozza vecchia
+  DG.speseDrawerChiudi(); DG.speseDrawerApri('vP'); compila('290'); v.importoPreventivato = 300;
+  DG.speseDrawerApri('vP');
+  assert.ok(/id="speDPrev"[^>]*value="300"/.test(els.speseDrawerRoot.innerHTML), 'non toccato: mostra la somma nuova');
+  v.importoPreventivato = 290; DG.speseDrawerChiudi();
+  // scritto a mano: 1200 per tutto l'anno
+  scritture.length = 0;
+  DG.speseDrawerApri('vP'); compila('1200'); els.speDNote.value = 'nota';
+  DG.speseDrawerSalva(); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(scritture.length === 1 && scritture[0].importoPreventivato === 1200 && scritture[0].preventivatoManuale === true, JSON.stringify(scritture));
+  assert.ok(!('importoSostenuto' in scritture[0]), 'il Gia\' speso resta dei pagamenti');
+  // un pagamento cambia: il generale resta 1200, lo speso segue
+  scritture.length = 0;
+  DG.saveSottospesaField({ dataset: { sid: 'c', field: 'importoPreventivato' }, value: '150' }); await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(v.importoPreventivato, 1200);
+  assert.ok(!scritture.some((p) => 'importoPreventivato' in p && p.importoPreventivato !== 150), JSON.stringify(scritture));
+  DG.speseDrawerApri('vP');
+  const h = els.speseDrawerRoot.innerHTML;
+  assert.ok(/id="speDPrev"[^>]*value="1200"/.test(h) && !/id="speDPrev"[^>]*readonly/.test(h) && h.includes('Torna alla somma dei pagamenti'), 'pannello: 1200 a mano e tasto per tornare');
+  // torna alla somma: 95 + 95 + 150
+  scritture.length = 0;
+  DG.spesaPreventivatoDaiPagamenti('vP'); await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(v.preventivatoManuale, false); assert.strictEqual(v.importoPreventivato, 340);
+});
+
+ta('Spese: la data di un pagamento si salva uscendo dal campo; uscire senza cambiarla non scrive niente', async () => {
+  const v = voce({ id: 'vD', categoria: 'Affitto', importoPreventivato: 95, importoSostenuto: 95 });
+  const sub = [{ id: 'a', voceSpesaId: 'vD', tipo: 'spesa', descrizione: 'Settembre', importoPreventivato: 95, importo: 95, data: '2026-09-10' }];
+  const scritture = [];
+  const dbx = { collection: () => ({ doc: () => ({ update: (p) => { scritture.push(p); return Promise.resolve(); } }) }) };
+  const B = { _currentSeasonId: 's1', _seasons: [{ id: 's1', nome: '2026/2027' }], _vociSpesa: [v], _sottospese: sub, _categorieSpesa: [{ id: 'c1', nome: 'Federazione' }], _renderIvaRiepilogo: noop, _renderStatCards: noop, _renderCharts: noop, _renderBilancio: noop, _delIconSm: () => '', _speseFilterCategoriaId: '', _speseExpanded: {}, _trimestreIvaDaData: () => null };
+  const { DG, els } = caricaSpese(B, dbx);
+  B._renderBilancio = noop;
+  DG.speseDrawerApri('vD');
+  const h = els.speseDrawerRoot.innerHTML;
+  assert.ok(/data-field="data" onblur="DG\.saveSottospesaField\(this\)"/.test(h) && !/data-field="data" onchange/.test(h), 'la data non si salva a ogni tasto');
+  DG.saveSottospesaField({ dataset: { sid: 'a', field: 'data' }, value: '2026-09-10', closest: () => null }); await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(scritture.length, 0);
+  DG.saveSottospesaField({ dataset: { sid: 'a', field: 'data' }, value: '2027-01-10', closest: () => null }); await new Promise((r) => setTimeout(r, 20));
+  assert.ok(scritture.length === 1 && scritture[0].data === '2027-01-10', JSON.stringify(scritture));
 });
 
 /* ---------- Materiali sponsor: Preventivato scritto a mano (richiesta di Lorenzo, 28/11) ---------- */
