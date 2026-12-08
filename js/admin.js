@@ -371,6 +371,47 @@
     Admin.budget.renderDashSpeseWidget();
     Admin.cms.renderStagioni();
     Admin.cms.renderMaglia();
+    _renderDashCompleanni();
+  }
+
+  /* ---- Riquadro «Prossimi compleanni» (VVW-61) ----
+     Oggi in evidenza, poi i 30 giorni dopo; chi non ha la data di nascita non compare (se ne mostra il numero).
+     La data sta in atletiDati, che le regole fanno leggere solo a master, presidente e segreteria: per il ruolo
+     «presenze» il riquadro resta nascosto. Il conto dei giorni è quello della mail: js/admin/compleanni-calc.js. */
+  var COMPLEANNI_GIORNI = 30, COMPLEANNI_CACHE_MS = 5 * 60 * 1000;
+  var _compleanniSchede = null, _compleanniAlle = 0;
+  function _renderDashCompleanni() {
+    var riga = document.getElementById('dashCompleanniRow'), C = Admin.compleanniCalc;
+    if (!riga || !C) return;
+    var puo = _ruolo === 'master' || _ruolo === 'presidente' || _ruolo === 'segreteria';
+    riga.classList.toggle('is-hidden', !puo);
+    if (!puo) return;
+    var box = document.getElementById('dashCompleanni'), sub = document.getElementById('dashCompleanniSub');
+    var vuoto = function (testo) { return '<div class="dash-item"><span class="dash-item-meta">' + esc(testo) + '</span></div>'; };
+    var disegna = function () {
+      var e = C.elenco(_compleanniSchede, C.oggiRoma(), COMPLEANNI_GIORNI);
+      sub.textContent = e.senzaData
+        ? (e.senzaData === 1 ? '1 atleta senza data di nascita' : e.senzaData + ' atleti senza data di nascita') + ' (su ' + e.totale + ')'
+        : '';
+      box.innerHTML = e.voci.map(function (v) {
+        return '<div class="dash-item' + (v.tra === 0 ? ' dash-item--oggi' : '') + '">' +
+          '<span class="dash-item-title">' + esc(v.nome || 'Senza nome') + '<span class="dash-item-sub">' + esc(C.anniTesto(v.anni) + (v.categoria ? ' · ' + v.categoria : '')) + '</span></span>' +
+          '<span class="dash-item-meta">' + esc(v.tra === 0 ? 'Oggi' : C.giornoEsteso(v.data) + ' · ' + C.quando(v.tra)) + '</span></div>';
+      }).join('') || vuoto('Nessun compleanno nei prossimi ' + COMPLEANNI_GIORNI + ' giorni');
+    };
+    if (_compleanniSchede && Date.now() - _compleanniAlle < COMPLEANNI_CACHE_MS) { disegna(); return; }
+    if (!_compleanniSchede) box.innerHTML = vuoto('Caricamento…');
+    Promise.all([db.collection('atleti').get(), db.collection('atletiDati').get()]).then(function (res) {
+      var dati = {};
+      res[1].forEach(function (d) { dati[d.id] = d.data(); });
+      /* stessa unione della sezione Atleti: l'anagrafica riservata sotto, la scheda delle famiglie sopra */
+      _compleanniSchede = res[0].docs.map(function (d) { return Object.assign({}, dati[d.id] || {}, d.data(), { uid: d.id }); });
+      _compleanniAlle = Date.now();
+      disegna();
+    }).catch(function (err) {
+      console.error('[Dashboard] compleanni', err && err.code);
+      box.innerHTML = vuoto('Non riesco a leggere i compleanni. Ricarica la pagina.');
+    });
   }
 
   function _statCard(icon, val, label, mod) {

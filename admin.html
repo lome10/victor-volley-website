@@ -9,7 +9,7 @@
   <link rel="preload" href="/assets/fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/manrope-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=c0ba2518">
-  <link rel="stylesheet" href="/css/admin.css?v=a346b63b">
+  <link rel="stylesheet" href="/css/admin.css?v=c8ae49c3">
   <link rel="stylesheet" href="/css/dirigenti.css?v=be786146">
 </head>
 <body>
@@ -203,6 +203,14 @@
           <div class="dash-card">
             <div class="dash-card-title">Prossime partite</div>
             <div id="dashMatches"></div>
+          </div>
+        </div>
+
+        <!-- Prossimi compleanni (VVW-61): solo per chi può leggere l'anagrafica (master, presidente, segreteria) -->
+        <div class="dash-recent is-hidden" id="dashCompleanniRow" style="margin-top:16px">
+          <div class="dash-card" style="grid-column:1/-1">
+            <div class="dash-card-title">Prossimi compleanni<span id="dashCompleanniSub" class="dash-card-title-sub"></span></div>
+            <div id="dashCompleanni"></div>
           </div>
         </div>
 
@@ -2799,9 +2807,10 @@
   <script src="/js/config.js?v=24603e80"></script>
   <script src="/js/photodb.js?v=f9bd1e22"></script>
   <script src="/js/password-occhio.js?v=90e3c373"></script>
-  <script src="/js/admin.js?v=b610bebb"></script>
+  <script src="/js/admin.js?v=faf6c276"></script>
   <script src="/js/admin/prezzi-calc.js?v=681fbe4b"></script>
   <script src="/js/admin/tesseramenti-calc.js?v=905835f5"></script>
+  <script src="/js/admin/compleanni-calc.js?v=bb28259f"></script>
   <script src="/js/presenze-stat.js?v=6dab1972"></script>
   <script src="/js/admin/atleti.js?v=525aec00"></script>
   <script src="/js/admin/cms.js?v=f05795e7"></script>

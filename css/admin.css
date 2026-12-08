@@ -672,6 +672,10 @@ button { font-family: var(--font-body); cursor: pointer; }
 .dash-item:last-child { border-bottom: none; }
 .dash-item-title { font-size: 13px; font-weight: 500; color: var(--a-text); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-item-meta  { font-size: 11px; color: var(--a-muted); white-space: nowrap; }
+/* Riquadro «Prossimi compleanni» (VVW-61): seconda riga sotto il nome, e il compleanno di oggi in evidenza */
+.dash-item-sub   { display: block; font-size: 11px; font-weight: 400; color: var(--a-muted); overflow: hidden; text-overflow: ellipsis; }
+.dash-item--oggi { background: #EFF6FF; box-shadow: inset 4px 0 0 var(--a-blue); }
+.dash-item--oggi .dash-item-meta { color: var(--a-blue-dark); font-weight: 700; font-size: 12px; }
 
 /* ================================================
    GALLERY

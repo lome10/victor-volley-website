@@ -13,11 +13,16 @@
  *   EMAIL_FROM_NAME            (facoltativa) nome del mittente, default "ASD Victor Volley"
  *   EMAIL_REPLY_TO             (facoltativa) indirizzo a cui arrivano le risposte delle famiglie (es. una casella Libero)
  *   SITE_URL                   (facoltativa) default https://www.victorvolley.it
+ *   COMPLEANNI_TO              (facoltativa) indirizzo della società che riceve l'avviso dei compleanni (VVW-61)
  * Se CRON_SECRET, BREVO_API_KEY o EMAIL_FROM mancano, la funzione non fa nulla e risponde 200 con "skipped":
  * si può pubblicare prima di aver configurato il servizio.
  *
  * Idempotenza: ogni promemoria (chiave + destinatario) lascia un documento in promemoriaInviati/ e non viene
  * rispedito. I genitori che hanno disattivato i promemoria (notifiche/{uid}.email == false) sono esclusi.
+ *
+ * Compleanni degli atleti (VVW-61): dopo i promemoria lo stesso giro manda alla società (COMPLEANNI_TO) la mail
+ * dei compleanni del giorno. Regole e testo: api/_compleanni.js. È un passo a parte: se si rompe, i promemoria
+ * ai genitori sono già partiti e la risposta resta 200, con "compleanni": { "errore": true }.
  */
 const crypto = require('crypto');
 const { getApp } = require('./_firebase');
@@ -26,6 +31,16 @@ const { configEmail, inviaEmail } = require('./_email');
 const { docId, calcolaDaInviare } = require('./_promemoria-calcolo');
 
 const mask = (e) => e.replace(/^(.).*@(.).*(\..+)$/, '$1***@$2***$3');
+
+/** Passo dei compleanni: caricato solo qui e chiuso nel suo try/catch, così non può fermare i promemoria. */
+async function passoCompleanni(db, cfg, oggi, dry) {
+  try {
+    return await require('./_compleanni').eseguiCompleanni({ db, cfg, oggi, dry, to: process.env.COMPLEANNI_TO });
+  } catch (e) {
+    console.error('[promemoria] compleanni:', e.message);   // niente nomi né indirizzi nei log
+    return { errore: true };
+  }
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -59,6 +74,7 @@ module.exports = async function handler(req, res) {
     if (dry) {
       riepilogo.dry = true;
       riepilogo.anteprima = gruppi.map((g) => ({ a: mask(g.email), promemoria: g.voci.map((v) => v.chiave) }));
+      riepilogo.compleanni = await passoCompleanni(db, cfg, oggi, true);
       return res.status(200).json(riepilogo);
     }
 
@@ -80,6 +96,7 @@ module.exports = async function handler(req, res) {
         }
       }));
     }
+    riepilogo.compleanni = await passoCompleanni(db, cfg, oggi, false);
     console.log('[promemoria]', JSON.stringify(riepilogo));
     return res.status(200).json(riepilogo);
   } catch (e) {
