@@ -36,14 +36,15 @@ function destinatario(valore) {
   return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s) ? s : null;
 }
 
-/** Scheda completa di ogni atleta: nome e categoria da atleti (che vince); la data di nascita da atletiDati e,
- *  solo se lì manca, da atleti (dato vecchio) — stesso ordine di api/_allenatore-logic.js. */
+/** Nome nella mail: chi non ha né nome né cognome compare come «Senza nome», come nel riquadro del pannello. */
+const nomeMail = (v) => v.nome || 'Senza nome';
+
+/** Scheda di ogni atleta: nome e categoria da atleti; dall'anagrafica riservata (atletiDati) si prende SOLO la
+ *  data di nascita e, solo se lì manca, vale quella di atleti (dato vecchio) — stesso ordine di
+ *  api/_allenatore-logic.js. Nient'altro di atletiDati entra in memoria (codice fiscale, note, info mediche). */
 function unisci(atleti, riservati) {
-  const dati = new Map(riservati.map((r) => [r.id, r]));
-  return atleti.map((a) => {
-    const r = dati.get(a.id) || {};
-    return Object.assign({}, r, a, { dataNascita: r.dataNascita || a.dataNascita });
-  });
+  const date = new Map(riservati.map((r) => [r.id, r.dataNascita]));
+  return atleti.map((a) => Object.assign({}, a, { dataNascita: date.get(a.id) || a.dataNascita }));
 }
 
 /** Chi compie gli anni oggi e nei 7 giorni dopo. Funzione pura. */
@@ -53,21 +54,21 @@ function calcola(schede, oggi) {
 }
 
 function rigaTesto(v, conGiorno) {
-  return '- ' + v.nome + ': ' + C.anniTesto(v.anni) + (v.categoria ? ' (' + v.categoria + ')' : '') + (conGiorno ? ', ' + C.giornoEsteso(v.data) : '');
+  return '- ' + nomeMail(v) + ': ' + C.anniTesto(v.anni) + (v.categoria ? ' (' + v.categoria + ')' : '') + (conGiorno ? ', ' + C.giornoEsteso(v.data) : '');
 }
 
 function schedaOggi(v) {
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px"><tr>' +
     '<td width="5" bgcolor="' + E.MAGENTA + '" style="width:5px;background:' + E.MAGENTA + ';border-radius:6px 0 0 6px">&nbsp;</td>' +
     '<td bgcolor="#fdf2f7" style="background:#fdf2f7;border-radius:0 6px 6px 0;padding:12px 16px;font-family:' + E.FONT + ';font-size:16px;line-height:1.5;color:#1e293b">' +
-      '<strong>' + h(v.nome) + '</strong> compie ' + h(C.anniTesto(v.anni)) +
+      '<strong>' + h(nomeMail(v)) + '</strong> compie ' + h(C.anniTesto(v.anni)) +
       (v.categoria ? '<div style="font-size:13px;color:#64748b">' + h(v.categoria) + '</div>' : '') +
     '</td></tr></table>';
 }
 
 function rigaProssimo(v) {
   return '<tr><td style="padding:8px 0;border-bottom:1px solid #e2e8f0;font-family:' + E.FONT + ';font-size:14px;line-height:1.45;color:#2b3a4b">' +
-    '<strong>' + h(v.nome) + '</strong> · ' + h(C.anniTesto(v.anni)) + (v.categoria ? ' · ' + h(v.categoria) : '') +
+    '<strong>' + h(nomeMail(v)) + '</strong> · ' + h(C.anniTesto(v.anni)) + (v.categoria ? ' · ' + h(v.categoria) : '') +
     '<div style="font-size:13px;color:#64748b">' + h(C.giornoEsteso(v.data)) + ' (' + h(C.quando(v.tra)) + ')</div></td></tr>';
 }
 
@@ -102,7 +103,8 @@ async function eseguiCompleanni({ db, cfg, oggi, dry, to, invia }) {
   const dest = destinatario(to);
   if (!dest) return { skipped: 'COMPLEANNI_TO non configurata' };
 
-  const [atletiSnap, datiSnap] = await Promise.all([db.collection('atleti').get(), db.collection('atletiDati').get()]);
+  // dall'anagrafica riservata il server chiede a Firestore la sola data di nascita (select): il resto non viene letto
+  const [atletiSnap, datiSnap] = await Promise.all([db.collection('atleti').get(), db.collection('atletiDati').select('dataNascita').get()]);
   const c = calcola(unisci(atletiSnap.docs.map((d) => ({ id: d.id, ...d.data() })), datiSnap.docs.map((d) => ({ id: d.id, ...d.data() }))), oggi);
   const out = { oggi: c.oggi.length, prossimi7: c.prossimi.length, senzaData: c.senzaData, atleti: c.totale, destinatario: mask(dest), inviata: false };
 

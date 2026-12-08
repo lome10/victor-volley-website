@@ -7,7 +7,7 @@
    Regole:
      - `oggi` è sempre un giorno di calendario italiano, AAAA-MM-GG (lo decide chi chiama);
      - chi è nato il 29 febbraio, negli anni non bisestili compie gli anni il 28 febbraio;
-     - una data mancante, impossibile (31 febbraio), nel futuro o prima del 1920 non conta: l'atleta finisce
+     - una data mancante, impossibile (31 febbraio), nel futuro, da meno di un anno o prima del 1920 non conta: l'atleta finisce
        tra i «senza data», che il riquadro mostra come numero. */
 (function () {
   'use strict';
@@ -28,11 +28,13 @@
   function iso(y, m, d) { return y + '-' + p2(m) + '-' + p2(d); }
   function numero(g) { return Date.UTC(g.y, g.m - 1, g.d) / 86400000; }
 
-  /* Data di nascita utilizzabile: esiste, non è dopo `oggi`, non è prima del 1920 (come la scheda atleta). */
+  /* Data di nascita utilizzabile: esiste, non è prima del 1920 (come la scheda atleta) e a `oggi` la persona ha già
+     compiuto almeno 1 anno. Una data di oggi, nel futuro o da meno di un anno è un errore di inserimento (il campo
+     riempito con la data del giorno): non deve uscire «compie 0 anni», l'atleta va tra i «senza data». */
   function nascitaValida(dataNascita, oggi) {
     var n = leggi(dataNascita), o = leggi(oggi);
     if (!n || !o || n.y < 1920) return null;
-    return numero(n) <= numero(o) ? n : null;
+    return numero(ricorrenza(n, n.y + 1)) <= numero(o) ? n : null;
   }
 
   /* Il compleanno nell'anno `anno` (29/02 → 28/02 se l'anno non è bisestile). */

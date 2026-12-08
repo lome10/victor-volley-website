@@ -67,8 +67,16 @@ t('data mancante, sbagliata, impossibile, futura o troppo vecchia: non conta', (
     '2027-01-01', '2026-12-09', '1919-12-31'].forEach((d) => assert.strictEqual(C.prossimo(d, '2026-12-08'), null, String(d)));
   assert.strictEqual(C.prossimo('2012-12-08', 'oggi'), null);
 });
-t('nato oggi (neonato iscritto per errore): 0 anni, non rompe', () => {
-  assert.deepStrictEqual(C.prossimo('2026-12-08', '2026-12-08'), { data: '2026-12-08', tra: 0, anni: 0 });
+t('data di nascita di oggi o da meno di un anno (campo riempito per errore): non conta, mai «0 anni»', () => {
+  ['2026-12-08', '2026-12-07', '2026-01-01', '2025-12-09', '2025-12-25'].forEach((d) => assert.strictEqual(C.prossimo(d, '2026-12-08'), null, d));
+  const e = C.elenco([a('1', 'Nata', 'Oggi', '2026-12-08'), a('2', 'Nato', 'Ieri', '2025-12-09')], '2026-12-08', 30);
+  assert.deepStrictEqual({ voci: e.voci.length, senzaData: e.senzaData, totale: e.totale }, { voci: 0, senzaData: 2, totale: 2 });
+});
+t('primo compleanno: chi compie 1 anno oggi conta; il 29 febbraio lo compie il 28 dell’anno dopo', () => {
+  assert.deepStrictEqual(C.prossimo('2025-12-08', '2026-12-08'), { data: '2026-12-08', tra: 0, anni: 1 });
+  assert.deepStrictEqual(C.prossimo('2025-12-01', '2026-12-08'), { data: '2027-12-01', tra: 358, anni: 2 });
+  assert.deepStrictEqual(C.prossimo('2024-02-29', '2025-02-28'), { data: '2025-02-28', tra: 0, anni: 1 });
+  assert.strictEqual(C.prossimo('2024-02-29', '2025-02-27'), null);
 });
 
 /* ---- elenco ---- */
@@ -170,13 +178,14 @@ t('mail: nomi e categorie con caratteri HTML vengono neutralizzati', () => {
 /* ---- il passo dentro il giro dei promemoria: Firestore finto, invio finto ---- */
 function finto(atleti, riservati, iniziali) {
   const inviati = new Map(Object.entries(iniziali || {}));
-  const scritture = [];
+  const scritture = [], campiChiesti = [];
   const snap = (arr) => ({ docs: arr.map((x) => { const { id, ...resto } = x; return { id, data: () => resto }; }) });
   return {
-    inviati, scritture,
+    inviati, scritture, campiChiesti,
     collection(nome) {
       if (nome === 'atleti') return { get: async () => snap(atleti) };
-      if (nome === 'atletiDati') return { get: async () => snap(riservati) };
+      /* solo select(): una get() dell'intera anagrafica riservata fa fallire le prove. Come Firestore, dà i soli campi chiesti. */
+      if (nome === 'atletiDati') return { select: (...campi) => { campiChiesti.push(campi); return { get: async () => snap(riservati.map((r) => { const o = { id: r.id }; campi.forEach((c) => { if (c in r) o[c] = r[c]; }); return o; })) }; } };
       if (nome === 'promemoriaInviati') return { doc: (id) => ({ get: async () => ({ exists: inviati.has(id) }), set: async (v) => { inviati.set(id, v); scritture.push({ id, v }); } }) };
       throw new Error('collezione non prevista: ' + nome);
     }
@@ -261,6 +270,21 @@ t('29 febbraio dentro il giro: il 28/02/2027 parte la mail, il 28/02/2028 no e i
 t('atleta con la data solo nella scheda delle famiglie (dato vecchio): vale lo stesso', async () => {
   const { r } = await giro(finto([{ id: 'v', nome: 'Vecchio', cognome: 'Dato', dataNascita: '2012-12-08' }], []), '2026-12-08');
   assert.strictEqual(r.oggi, 1);
+});
+t('dall’anagrafica riservata il server chiede solo la data di nascita, e il resto non entra nelle schede', async () => {
+  const db = finto([{ id: 'r', nome: 'Rita', cognome: 'Riservata', categoria: 'Under 14 F' }], [{ id: 'r', dataNascita: '2012-12-08', codiceFiscale: 'CFRISERVATO', note: 'nota medica' }]);
+  const { r, spedite } = await giro(db, '2026-12-08');
+  assert.deepStrictEqual(db.campiChiesti, [['dataNascita']]);
+  assert.strictEqual(r.oggi, 1);
+  assert.ok(!JSON.stringify(spedite).includes('CFRISERVATO') && !JSON.stringify(spedite).includes('nota medica'));
+  const s = K.unisci([{ id: 'r', nome: 'Rita' }], [{ id: 'r', dataNascita: '2012-12-08', codiceFiscale: 'CFRISERVATO' }]);
+  assert.deepStrictEqual(s, [{ id: 'r', nome: 'Rita', dataNascita: '2012-12-08' }]);
+});
+t('atleta senza nome né cognome: nella mail compare «Senza nome», mai un nome vuoto', async () => {
+  const m = K.componiEmail(K.calcola([a('1', '', '', '2012-12-08'), a('2', '  ', undefined, '2012-12-10')], '2026-12-08'), 'https://x.it');
+  assert.ok(m.text.includes('- Senza nome: 14 anni'), m.text);
+  assert.ok(!m.text.includes('- : ') && !m.html.includes('<strong></strong>'));
+  assert.strictEqual((m.html.match(/<strong>Senza nome<\/strong>/g) || []).length, 2);
 });
 
 /* ---- il giro dei promemoria non dipende dai compleanni ---- */
