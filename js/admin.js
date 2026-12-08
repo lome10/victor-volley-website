@@ -402,12 +402,13 @@
     if (_compleanniSchede && Date.now() - _compleanniAlle < COMPLEANNI_CACHE_MS) { disegna(); return; }
     if (!_compleanniSchede) box.innerHTML = vuoto('Caricamento…');
     Promise.all([db.collection('atleti').get(), db.collection('atletiDati').get()]).then(function (res) {
-      var dati = {};
-      res[1].forEach(function (d) { dati[d.id] = d.data(); });
-      /* nome e categoria dalla scheda delle famiglie; la data di nascita dall'anagrafica riservata (come la mail) */
+      /* Dall'anagrafica riservata resta in memoria SOLO la data di nascita; nome e categoria vengono dalla scheda
+         delle famiglie (come la mail). Nei 5 minuti di cache non c'è nient'altro di atletiDati. */
+      var date = {};
+      res[1].forEach(function (d) { date[d.id] = d.data().dataNascita; });
       _compleanniSchede = res[0].docs.map(function (d) {
-        var r = dati[d.id] || {}, a = d.data();
-        return Object.assign({}, r, a, { uid: d.id, dataNascita: r.dataNascita || a.dataNascita });
+        var a = d.data();
+        return { uid: d.id, nome: a.nome, cognome: a.cognome, categoria: a.categoria, dataNascita: date[d.id] || a.dataNascita };
       });
       _compleanniAlle = Date.now();
       disegna();
