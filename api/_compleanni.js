@@ -36,10 +36,14 @@ function destinatario(valore) {
   return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s) ? s : null;
 }
 
-/** Scheda completa di ogni atleta: la data di nascita sta in atletiDati, nome e categoria in atleti (che vince). */
+/** Scheda completa di ogni atleta: nome e categoria da atleti (che vince); la data di nascita da atletiDati e,
+ *  solo se lì manca, da atleti (dato vecchio) — stesso ordine di api/_allenatore-logic.js. */
 function unisci(atleti, riservati) {
   const dati = new Map(riservati.map((r) => [r.id, r]));
-  return atleti.map((a) => Object.assign({}, dati.get(a.id) || {}, a));
+  return atleti.map((a) => {
+    const r = dati.get(a.id) || {};
+    return Object.assign({}, r, a, { dataNascita: r.dataNascita || a.dataNascita });
+  });
 }
 
 /** Chi compie gli anni oggi e nei 7 giorni dopo. Funzione pura. */

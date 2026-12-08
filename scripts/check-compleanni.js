@@ -127,6 +127,11 @@ t('la data di nascita arriva da atletiDati, nome e categoria da atleti (che vinc
   assert.deepStrictEqual(s[0], { id: '1', dataNascita: '2012-12-08', categoria: 'Under 14 F', nome: 'Bianca', cognome: 'Prova' });
   assert.strictEqual(s[1].dataNascita, undefined);
 });
+t('due date diverse: vale quella dell’anagrafica riservata, non la vecchia rimasta in atleti', () => {
+  const s = K.unisci([{ id: '1', nome: 'A', cognome: 'B', dataNascita: '2012-01-01' }], [{ id: '1', dataNascita: '2012-12-08' }]);
+  assert.strictEqual(s[0].dataNascita, '2012-12-08');
+  assert.strictEqual(K.unisci([{ id: '1', dataNascita: '2012-01-01' }], [{ id: '1', dataNascita: '' }])[0].dataNascita, '2012-01-01');
+});
 
 /* ---- mail ---- */
 const calc = K.calcola(SQUADRA, '2026-12-08');

@@ -404,8 +404,11 @@
     Promise.all([db.collection('atleti').get(), db.collection('atletiDati').get()]).then(function (res) {
       var dati = {};
       res[1].forEach(function (d) { dati[d.id] = d.data(); });
-      /* stessa unione della sezione Atleti: l'anagrafica riservata sotto, la scheda delle famiglie sopra */
-      _compleanniSchede = res[0].docs.map(function (d) { return Object.assign({}, dati[d.id] || {}, d.data(), { uid: d.id }); });
+      /* nome e categoria dalla scheda delle famiglie; la data di nascita dall'anagrafica riservata (come la mail) */
+      _compleanniSchede = res[0].docs.map(function (d) {
+        var r = dati[d.id] || {}, a = d.data();
+        return Object.assign({}, r, a, { uid: d.id, dataNascita: r.dataNascita || a.dataNascita });
+      });
       _compleanniAlle = Date.now();
       disegna();
     }).catch(function (err) {
