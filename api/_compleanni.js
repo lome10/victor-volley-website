@@ -4,6 +4,8 @@
  *
  * Nei giorni con almeno un compleanno parte UNA mail alla società con chi compie gli anni oggi (nome, anni,
  * categoria) e, sotto, i compleanni dei 7 giorni dopo. Nei giorni senza compleanni non parte niente.
+ * Se nei 7 giorni dopo non c'è nessuno, la mail dice comunque chi è il PROSSIMO in calendario, anche se è più
+ * lontano (tutti quelli di quel giorno): così ogni mail annuncia la successiva.
  *
  * Variabile d'ambiente su Vercel (mai nel repository): COMPLEANNI_TO = l'indirizzo che riceve la mail.
  * Se manca o non è un indirizzo valido, questa parte non fa nulla ("skipped"). Mai ai genitori, mai agli atleti.
@@ -47,10 +49,18 @@ function unisci(atleti, riservati) {
   return atleti.map((a) => Object.assign({}, a, { dataNascita: date.get(a.id) || a.dataNascita }));
 }
 
-/** Chi compie gli anni oggi e nei 7 giorni dopo. Funzione pura. */
+/** Chi compie gli anni oggi e nei 7 giorni dopo. Funzione pura.
+ *  `successivo`: solo se nei 7 giorni dopo non c'è nessuno, il primo compleanno che viene dopo (entro un anno),
+ *  con tutti gli atleti di quel giorno. Chi compie gli anni oggi non è «il prossimo» di se stesso. */
 function calcola(schede, oggi) {
   const e = C.elenco(schede, oggi, GIORNI_DOPO);
-  return { oggi: e.voci.filter((v) => v.tra === 0), prossimi: e.voci.filter((v) => v.tra > 0), senzaData: e.senzaData, totale: e.totale };
+  const prossimi = e.voci.filter((v) => v.tra > 0);
+  let successivo = [];
+  if (!prossimi.length) {
+    const dopo = C.elenco(schede, oggi, 366).voci.filter((v) => v.tra > 0);   // già in ordine di data
+    successivo = dopo.filter((v) => v.tra === dopo[0].tra);
+  }
+  return { oggi: e.voci.filter((v) => v.tra === 0), prossimi, successivo, senzaData: e.senzaData, totale: e.totale };
 }
 
 function rigaTesto(v, conGiorno) {
@@ -78,8 +88,11 @@ function componiEmail(c, siteUrl) {
   const link = siteUrl.replace(/\/$/, '') + '/admin';
   const subject = n === 1 ? 'Victor Volley — oggi 1 compleanno' : 'Victor Volley — oggi ' + n + ' compleanni';
   const intro = n === 1 ? 'Oggi compie gli anni:' : 'Oggi compiono gli anni:';
+  const dopo = c.successivo || [];
+  const titoloDopo = dopo.length > 1 ? 'Prossimi compleanni' : 'Prossimo compleanno';
   const text = ['Buongiorno,', '', intro, ''].concat(c.oggi.map((v) => rigaTesto(v, false)))
     .concat(c.prossimi.length ? ['', 'Nei prossimi ' + GIORNI_DOPO + ' giorni:', ''].concat(c.prossimi.map((v) => rigaTesto(v, true))) : [])
+    .concat(dopo.length ? ['', titoloDopo + ':', ''].concat(dopo.map((v) => rigaTesto(v, true) + ' — ' + C.quando(v.tra))) : [])
     .concat(['', 'Tutti i compleanni del mese sono nella Dashboard del pannello: ' + link, '', 'ASD Victor Volley']).join('\n');
   const corpo =
     '<p style="margin:0 0 16px">' + h(intro) + '</p>' +
@@ -87,6 +100,10 @@ function componiEmail(c, siteUrl) {
     (c.prossimi.length
       ? '<h2 style="margin:26px 0 6px;font-family:' + E.FONT + ';font-size:17px;color:' + E.BLU + '">Nei prossimi ' + GIORNI_DOPO + ' giorni</h2>' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + c.prossimi.map(rigaProssimo).join('') + '</table>'
+      : '') +
+    (dopo.length
+      ? '<h2 style="margin:26px 0 6px;font-family:' + E.FONT + ';font-size:17px;color:' + E.BLU + '">' + titoloDopo + '</h2>' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + dopo.map(rigaProssimo).join('') + '</table>'
       : '') +
     E.pulsante('Apri il pannello', link) +
     E.riquadro('Questa mail arriva solo nei giorni in cui c’è almeno un compleanno. Contiene dati di atleti: non inoltrarla.');

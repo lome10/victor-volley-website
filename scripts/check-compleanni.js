@@ -287,6 +287,54 @@ t('atleta senza nome né cognome: nella mail compare «Senza nome», mai un nome
   assert.strictEqual((m.html.match(/<strong>Senza nome<\/strong>/g) || []).length, 2);
 });
 
+/* ---- il prossimo compleanno oltre i 7 giorni (la catena delle mail) ---- */
+t('nessuno nei 7 giorni ma uno fra 20: la mail dice chi è il prossimo, con giorno e distanza', () => {
+  const c = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-08', 'U14'), a('2', 'Elia', 'Test', '2011-12-28', 'U17'), a('3', 'Fabio', 'Dopo', '2010-01-15')], '2026-12-08');
+  assert.deepStrictEqual([nomi(c.prossimi), nomi(c.successivo), c.successivo[0].tra], [[], ['Elia Test'], 20]);
+  const m = K.componiEmail(c, 'https://x.it');
+  assert.ok(m.text.includes('Prossimo compleanno:') && m.text.includes('- Elia Test: 15 anni (U17), lunedì 28 dicembre — tra 20 giorni'), m.text);
+  assert.ok(m.html.includes('>Prossimo compleanno</h2>') && m.html.includes('lunedì 28 dicembre (tra 20 giorni)'));
+  assert.ok(!m.text.includes('Fabio') && !m.html.includes('Fabio') && !m.text.includes('Nei prossimi 7'));
+});
+t('se nei 7 giorni c’è qualcuno, la riga del «prossimo» non compare (c’è già l’elenco)', () => {
+  assert.deepStrictEqual(calc.successivo, []);
+  const m = K.componiEmail(calc, 'https://x.it');
+  assert.ok(!m.text.includes('Prossimo compleanno') && !m.html.includes('Prossimo compleanno') && !m.html.includes('Prossimi compleanni'));
+});
+t('più atleti lo stesso giorno: tutti, in ordine di nome', () => {
+  const c = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-08'), a('2', 'Zeno', 'Due', '2011-02-03'), a('3', 'Anna', 'Uno', '2013-02-03'), a('4', 'Tardi', 'Poi', '2012-03-01')], '2026-12-08');
+  assert.deepStrictEqual(nomi(c.successivo), ['Anna Uno', 'Zeno Due']);
+  const m = K.componiEmail(c, 'https://x.it');
+  assert.ok(m.text.includes('Prossimi compleanni:') && m.html.includes('>Prossimi compleanni</h2>') && !m.text.includes('Tardi'));
+});
+t('nessun altro in tutto l’anno: niente riga (chi compie gli anni oggi non è il prossimo di se stesso)', () => {
+  const c = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-08'), a('2', 'Gaia', 'Senzadata', '')], '2026-12-08');
+  assert.deepStrictEqual(c.successivo, []);
+  const m = K.componiEmail(c, 'https://x.it');
+  assert.ok(!m.text.includes('Prossim') && !m.html.includes('Prossim'));
+  const due = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-08'), a('2', 'Aldo', 'Esempio', '2010-12-08')], '2026-12-08');
+  assert.deepStrictEqual([due.oggi.length, due.successivo.length], [2, 0]);
+});
+t('a cavallo di fine anno: il prossimo è a gennaio, con gli anni che compie nel nuovo anno', () => {
+  const c = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-20'), a('2', 'Carla', 'Finta', '2013-01-10', '')], '2026-12-20');
+  assert.deepStrictEqual([nomi(c.successivo), c.successivo[0].data, c.successivo[0].tra, c.successivo[0].anni], [['Carla Finta'], '2027-01-10', 21, 14]);
+  assert.ok(K.componiEmail(c, 'https://x.it').text.includes('- Carla Finta: 14 anni, domenica 10 gennaio — tra 21 giorni'));
+  const lontano = K.calcola([a('1', 'Bianca', 'Prova', '2012-12-20'), a('2', 'Ieri', 'Nato', '2011-12-19')], '2026-12-20');
+  assert.deepStrictEqual([nomi(lontano.successivo), lontano.successivo[0].tra], [['Ieri Nato'], 364]);
+});
+t('29 febbraio: in un anno non bisestile il prossimo è il 28 febbraio, in uno bisestile il 29', () => {
+  const s = [a('1', 'Bianca', 'Prova', '2012-01-10'), a('2', 'Leo', 'Bisesto', '2012-02-29')];
+  const n = K.calcola(s, '2027-01-10'), b = K.calcola(s, '2028-01-10');
+  assert.deepStrictEqual([n.successivo[0].data, n.successivo[0].tra, n.successivo[0].anni], ['2027-02-28', 49, 15]);
+  assert.deepStrictEqual([b.successivo[0].data, b.successivo[0].tra, b.successivo[0].anni], ['2028-02-29', 50, 16]);
+});
+t('il prossimo oltre i 7 giorni non cambia quando parte la mail né i numeri del riepilogo', async () => {
+  const db = finto([a('1', 'Solo', 'Lontano', '2012-12-28')], []);
+  const spedite = [];
+  const r = await K.eseguiCompleanni({ db, cfg: CFG, oggi: '2026-12-08', dry: false, to: 'societa@example.com', invia: async (c, d, m) => { spedite.push(m); } });
+  assert.deepStrictEqual([r.oggi, r.prossimi7, r.inviata, spedite.length, Object.keys(r).sort().join()], [0, 0, false, 0, 'atleti,destinatario,giaInviata,inviata,oggi,prossimi7,senzaData']);
+});
+
 /* ---- il giro dei promemoria non dipende dai compleanni ---- */
 t('api/promemoria.js carica i compleanni solo dentro il suo try/catch e non scrive l’indirizzo nel codice', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'api', 'promemoria.js'), 'utf8');
