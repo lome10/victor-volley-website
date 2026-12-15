@@ -98,6 +98,27 @@
     return esito(una('t' + n, turni(d, n).concat([t])), nomeCampo(n), null, titoloPartita(d, t));
   }
 
+  /** Tante partite insieme, una per riga: «Alfa - Beta» (va bene anche tabulazione, punto e virgola o «vs»).
+      Se una riga non si capisce non si aggiunge niente: si dice quale, e si corregge. */
+  function aggiungiElenco(d, n, testo, caso) {
+    var copia = d, righe = String(testo || '').split('\n').map(function (r) { return r.trim(); }).filter(Boolean), nomi = [];
+    if (!righe.length) no('Scrivi almeno una partita.');
+    righe.forEach(function (riga) {
+      var due = riga.split(/[\t;]/.test(riga) ? /[\t;]+/ : /\s+(?:[-–—]|vs\.?)\s+/i);
+      if (due.length !== 2) no('Non capisco «' + riga + '»: scrivi le due squadre separate da un trattino con gli spazi, per esempio Alfa - Beta.');
+      var id = due.map(function (nome) {
+        nome = pulisci(nome, 60);
+        var k = Object.keys(d.squadre || {}).filter(function (s) { return uguali(d.squadre[s].nome, nome); })[0];
+        return k || no('La squadra «' + nome + '» non è nell’elenco: prima aggiungila, oppure controlla come è scritta.');
+      });
+      if (id[0] === id[1]) no('In «' + riga + '» c’è due volte la stessa squadra.');
+      var r = aggiungi(copia, n, id[0], id[1], caso);
+      copia = applica(copia, r.cambi);
+      nomi.push(r.registro[0].dopo);
+    });
+    return esito(una('t' + n, turni(copia, n)), nomeCampo(n), null, nomi.join(', '));
+  }
+
   /** Cambia le squadre e, se la partita non è ancora in campo, anche il campo (va in fondo all'altro). */
   function cambia(d, n, id, casa, ospite, altro) {
     controllaSquadre(d, casa, ospite);
@@ -233,7 +254,7 @@
   return {
     CAMPI: CAMPI, TOGLI: TOGLI, nomeCampo: nomeCampo, descrizione: descrizione, logoValido: logoValido, nuovo: nuovo, turni: turni,
     stato: stato, risultato: risultato, orfana: orfana, nomeSquadra: nomeSquadra, titoloPartita: titoloPartita,
-    aggiungi: aggiungi, cambia: cambia, puoSpostare: puoSpostare, sposta: sposta, togli: togli, rimetti: rimetti,
+    aggiungi: aggiungi, aggiungiElenco: aggiungiElenco, cambia: cambia, puoSpostare: puoSpostare, sposta: sposta, togli: togli, rimetti: rimetti,
     aggiungiSquadre: aggiungiSquadre, cambiaSquadra: cambiaSquadra, partiteDi: partiteDi, togliSquadra: togliSquadra,
     cominciato: cominciato, formula: formula, testi: testi, apri: apri, azzera: azzera, daApi: daApi, applica: applica
   };

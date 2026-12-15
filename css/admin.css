@@ -2087,6 +2087,10 @@ button { font-family: var(--font-body); cursor: pointer; }
 .ra-tasti { display: flex; gap: 4px; flex-shrink: 0; }
 .ra-nuova { display: grid; gap: 8px; border-top: 1px solid var(--a-border); padding-top: 12px; }
 .ra-nuova .btn-ghost { color: var(--a-blue-dark); justify-content: center; }
+.ra-incolla { margin-top: 10px; font-size: 13px; }
+.ra-incolla summary { cursor: pointer; padding: 6px 0; color: var(--a-blue-dark); }
+.ra-incolla form { display: grid; gap: 8px; padding-top: 6px; }
+.ra-incolla .btn-ghost { justify-content: center; }
 .ra-segnapunti { columns: 3 220px; }
 .ra-segnapunti label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
 .ra-segnapunti small { color: var(--a-muted); }

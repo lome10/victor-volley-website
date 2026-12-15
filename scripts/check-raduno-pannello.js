@@ -43,6 +43,18 @@ prova('aggiungere: in fondo al campo giusto, scrive solo quel campo', () => {
   assert.deepStrictEqual(Object.keys(r.cambi), ['t4']);
   assert.strictEqual(r.registro[0].dopo, 'Alfa - Delta');
 });
+prova('elenco incollato: più separatori, tutto o niente, una sola scrittura', () => {
+  const d = fa(base(), R.aggiungiSquadre(base(), ['Olimpia S.B.V. - A'], {}));
+  const r = R.aggiungiElenco(base(), 2, ' alfa - Beta \r\n\nGamma\tDelta\nAlfa;Delta\nBeta vs Gamma');
+  assert.deepStrictEqual(Object.keys(r.cambi), ['t2']); assert.strictEqual(r.cambi.t2.length, 4);
+  assert.strictEqual(new Set(r.cambi.t2.map((t) => t.id)).size, 4);
+  assert.strictEqual(r.registro[0].dopo, 'Alfa - Beta, Gamma - Delta, Alfa - Delta, Beta - Gamma');
+  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - Beta\nAlfa - Sconosciuta'), /Sconosciuta/);
+  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa Beta'), /Non capisco/);
+  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - Olimpia S.B.V. - A'), /Non capisco/);
+  assert.strictEqual(R.aggiungiElenco(d, 2, 'Alfa;Olimpia S.B.V. - A').registro.length, 1);
+  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - alfa'), /due volte/); assert.throws(() => R.aggiungiElenco(d, 2, ' \n'), /almeno una/);
+});
 prova('squadre uguali, mancanti o tolte: rifiutate', () => {
   const d = base(), a = squadra(d, 'Alfa');
   assert.throws(() => R.aggiungi(d, 1, a, a), /diverse/);

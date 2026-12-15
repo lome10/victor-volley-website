@@ -214,7 +214,11 @@
       '<form class="ra-nuova" aria-label="Nuova partita sul campo ' + n + '">' +
         '<label for="raCasa' + n + '" class="ra-nascosto">Prima squadra</label><select id="raCasa' + n + '" class="form-input"></select>' +
         '<label for="raOspite' + n + '" class="ra-nascosto">Seconda squadra</label><select id="raOspite' + n + '" class="form-input"></select>' +
-        '<button type="submit" class="btn-ghost">Aggiungi partita</button></form></section>';
+        '<button type="submit" class="btn-ghost">Aggiungi partita</button></form>' +
+      '<details class="ra-incolla"><summary>Incolla un elenco</summary><form aria-label="Elenco di partite per il campo ' + n + '">' +
+        '<label for="raElenco' + n + '" class="form-label">Una partita per riga: Alfa - Beta</label>' +
+        '<textarea id="raElenco' + n + '" class="form-input" rows="5" spellcheck="false"></textarea>' +
+        '<button type="submit" class="btn-ghost">Aggiungi tutte</button></form></details></section>';
   }).join('');
 
   /* ---------------- partite ---------------- */
@@ -222,6 +226,7 @@
   $('raCampi').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var n = +ev.target.closest('.ra-campo').dataset.campo, casa = $('raCasa' + n), ospite = $('raOspite' + n), b = ev.target.querySelector('button');
+    if (ev.target.closest('.ra-incolla')) return incolla(n, b);
     var c = casa.value, o = ospite.value;
     if (!c || !o || c === o) {
       (c ? ospite : casa).focus();
@@ -234,6 +239,16 @@
       if (ok) { casa.value = ''; ospite.value = ''; casa.focus(); }
     });
   });
+
+  function incolla(n, b) {
+    var testo = $('raElenco' + n);
+    b.disabled = true;
+    modifica(function (d) { return R.aggiungiElenco(d, n, testo.value); }, 'Partite aggiunte sul campo ' + n).then(function (ok) {
+      b.disabled = false;
+      if (ok) testo.value = '';
+      testo.focus();
+    });
+  }
 
   $('raCampi').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-azione]');
@@ -280,11 +295,13 @@
 
   /* ---------------- squadre e loghi ---------------- */
 
-  /* Loghi già nel sito: le squadre del calendario, che il pannello ha già in memoria (nessuna lettura in più). */
+  /* Loghi già nel sito: le squadre del calendario, che il pannello ha già in memoria (nessuna lettura in più).
+     logo_casa può essere quello di Set Point Pulse (VV.applyGironeLogos), che le pagine del raduno non caricano: in quel
+     caso vale l'originale scritto sulla partita. */
   function loghiDelSito() {
     var visti = {};
     VV.getPartite().forEach(function (p) {
-      [[p.squadra_casa, p.logo_casa], [p.squadra_ospite, p.logo_ospite]].forEach(function (x) {
+      [[p.squadra_casa, p.logo_casa], [p.squadra_casa, p.logo_casa_orig], [p.squadra_ospite, p.logo_ospite], [p.squadra_ospite, p.logo_ospite_orig]].forEach(function (x) {
         var nome = String(x[0] || '').trim(), k = nome.toLowerCase();
         if (k && !visti[k] && R.logoValido(x[1])) visti[k] = { nome: nome, logo: x[1] };
       });
