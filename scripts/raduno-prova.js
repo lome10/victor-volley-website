@@ -10,7 +10,7 @@
  * Con il segnapunti (/raduno-segna):  node scripts/raduno-prova.js --emulatore [porta]
  * Usa gli emulatori ufficiali di Firestore e degli accessi (progetto finto demo-vv) con le regole di firestore.rules.
  * La configurazione vera di Firebase viene SOSTITUITA mentre si serve la pagina: nei file del sito non c'e' traccia
- * dell'emulatore. Accessi finti: uno@prova.test, due@prova.test (abilitati), tre@prova.test (non abilitato), password
+ * dell'emulatore. Accessi finti: uno, due, quattro, cinque, sei, sette @prova.test (abilitati), tre@prova.test (non abilitato), password
  * prova-raduno. /prova?set=3 riscrive il documento dell'emulatore.
  */
 const http = require('http');
@@ -64,11 +64,11 @@ async function emulatori() {
   const { initializeApp } = require('firebase-admin/app');
   const db = require('firebase-admin/firestore').getFirestore(initializeApp({ projectId: 'demo-vv' }));
   const fire = process.env.FIRESTORE_EMULATOR_HOST, accessi = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-  for (const [nome, attivo] of [['uno', true], ['due', true], ['tre', false]]) {
+  for (const [nome, attivo] of [['uno', true], ['due', true], ['tre', false], ['quattro', true], ['cinque', true], ['sei', true], ['sette', true]]) {
     const r = await fetch('http://' + accessi + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=finta', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: nome + '@prova.test', password: 'prova-raduno', returnSecureToken: true })
     }).then((x) => x.json());
-    await db.doc('raduniSegnapunti/' + r.localId).set({ nome: nome === 'uno' ? 'Uno' : nome === 'due' ? 'Due' : 'Tre', attivo });
+    await db.doc('raduniSegnapunti/' + r.localId).set({ nome: nome[0].toUpperCase() + nome.slice(1), attivo });
   }
   const ref = db.doc('raduni/corrente');
   salva = () => ref.set(documento());
