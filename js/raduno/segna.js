@@ -42,9 +42,14 @@
   ['esci', 'esciNegato'].forEach(function (id) { $(id).addEventListener('click', function () { auth.signOut(); }); });
   $('riprova').addEventListener('click', function () { if (utente) abilitato(); });
 
+  /* Chi entra dopo un altro accesso riparte da una pagina nuova: un invio rimasto in attesa del primo terrebbe fermi i
+     punti del secondo. Si ricarica quando il nuovo accesso e' riuscito (quindi la rete c'e'), non all'uscita. */
+  var entratoPrima = false;
   auth.onAuthStateChanged(function (u) {
     utente = u; mio = null; chiede = false;
     if (!u) return mostra('accesso');
+    if (entratoPrima) { mostra('attesa'); return window.location.reload(); }
+    entratoPrima = true;
     $('password').value = '';
     mio = ricorda();
     if (mio) { nome = mio.c.nome; apriMio(); avvia(); if (mio.sporco) invia(); else verifica(); return; }
