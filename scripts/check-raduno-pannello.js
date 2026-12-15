@@ -130,6 +130,15 @@ prova('risultati: l’ultima finita dal campo, le altre da f', () => {
   assert.deepStrictEqual([x, y, z].map((i) => R.risultato(tre, 1, i)), ['set 0-2', 'set 2-1', '']);
   assert.strictEqual(R.risultato(Object.assign({}, inCampo(tre, 1, { stato: 'corso' })), 1, y), 'set 2-1, punti 15-12');
 });
+prova('punteggi dal vivo: copia vecchia ignorata, turni cambiati = rileggere, prima partita riconosciuta', () => {
+  const API = require('../api/_raduno-logic'), d = base(), [x, y] = ids(d, 1);
+  assert.strictEqual(R.daApi(Object.assign({}, d, { versione: 5 }), API.punti(d)), null);
+  assert.strictEqual(R.daApi(d, API.punti(Object.assign({}, d, { versione: 5 }))), 'rileggi');
+  const ora = inCampo(d, 1, { p: x, stato: 'corso', a: 7, b: 3 }), visto = R.daApi(d, API.punti(ora));
+  assert.strictEqual(R.stato(visto, 1, x), 'corso'); assert.strictEqual(R.risultato(visto, 1, x), '7-3');
+  assert.strictEqual(R.stato(R.daApi(d, API.punti(d)), 1, x), 'dopo', 'nessuno ha ancora preso il campo');
+  assert.strictEqual(R.daApi(ora, API.punti(inCampo(d, 1, { p: y, f: { [x]: [15, 3, 0, 0] } }))), 'rileggi');
+});
 prova('nessuna modifica normale tocca i punteggi', () => {
   const d = base(), a = squadra(d, 'Alfa'), b = squadra(d, 'Beta'), [x, y, z] = ids(d, 1);
   [R.aggiungi(d, 1, a, b), R.cambia(d, 1, x, a, b, 3), R.sposta(d, 1, y, 1), R.togli(d, 1, z), R.aggiungiSquadre(d, ['N'], {}),

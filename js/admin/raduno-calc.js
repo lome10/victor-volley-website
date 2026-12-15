@@ -205,6 +205,21 @@
     return esito(cambi, 'Punteggi e risultati', 'presenti', 'azzerati');
   }
 
+  /** I punteggi dal vivo di /api/raduno (p.v = "versione-p1-…-p6") messi sul documento che ho. null: la copia è più
+      vecchia dei miei dati, si ignora. 'rileggi': sono cambiati i turni o la partita di un campo, serve il documento. */
+  function daApi(d, p) {
+    var v = String(p.v).split('-'), versione = +v[0], x = Object.assign({}, d);
+    if (versione < d.versione) return null;
+    if (versione > d.versione) return 'rileggi';
+    for (var n = 1; n <= 6; n++) {
+      var mio = d['c' + n], c = p.c[n - 1], s = ['attesa', 'corso', 'finita'][c[4]];
+      if (v[n] !== (mio.p || (turni(d, n)[0] || {}).id || '')) return 'rileggi';
+      /* L'API dice la prima partita anche quando nessuno ha preso il campo: vale come «in campo» solo a punti cominciati. */
+      x['c' + n] = Object.assign({}, mio, { a: c[0], b: c[1], sa: c[2], sb: c[3], stato: s, p: s === 'attesa' ? mio.p : v[n] });
+    }
+    return x;
+  }
+
   /** Il documento dopo i cambi (per ridisegnare senza rileggerlo). */
   function applica(d, cambi) {
     var x = Object.assign({}, d, { squadre: Object.assign({}, d.squadre) });
@@ -220,6 +235,6 @@
     stato: stato, risultato: risultato, orfana: orfana, nomeSquadra: nomeSquadra, titoloPartita: titoloPartita,
     aggiungi: aggiungi, cambia: cambia, puoSpostare: puoSpostare, sposta: sposta, togli: togli, rimetti: rimetti,
     aggiungiSquadre: aggiungiSquadre, cambiaSquadra: cambiaSquadra, partiteDi: partiteDi, togliSquadra: togliSquadra,
-    cominciato: cominciato, formula: formula, testi: testi, apri: apri, azzera: azzera, applica: applica
+    cominciato: cominciato, formula: formula, testi: testi, apri: apri, azzera: azzera, daApi: daApi, applica: applica
   };
 });

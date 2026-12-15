@@ -42,7 +42,7 @@
       console.error('[raduno]', e);
       if (dati && !$('raCorpo').classList.contains('is-hidden')) return;      /* resta quello che si vedeva */
       $('raVuoto').innerHTML = '<p role="alert">' + (e.code === 'permission-denied' ? 'Il raduno lo può vedere solo il presidente.' : 'Non riesco a caricare il raduno.') + '</p>' +
-        '<button type="button" class="btn-ghost" id="raRiprova">Riprova</button>';
+        '<button type="button" class="btn-ghost" id="raRiprova" style="margin-top:12px">Riprova</button>';
       $('raRiprova').addEventListener('click', render);
     }).then(function () { leggendo = false; });
   }
@@ -57,18 +57,11 @@
     }).catch(function () { /* senza rete restano gli ultimi */ }).then(poi);
   }
 
-  /* p.v = "versione-p1-…-p6". Una copia più vecchia dei dati che ho si ignora. */
   function punteggi(p) {
-    var v = String(p.v).split('-'), versione = +v[0];
-    if (versione < dati.versione) return;
-    var diverso = versione > dati.versione || R.CAMPI.some(function (n) {
-      return v[n] !== undefined && v[n] !== (dati['c' + n].p || (R.turni(dati, n)[0] || {}).id || '');
-    });
-    if (diverso) return carica();
-    R.CAMPI.forEach(function (n) {
-      var c = p.c[n - 1];
-      dati['c' + n] = Object.assign({}, dati['c' + n], { a: c[0], b: c[1], sa: c[2], sb: c[3], stato: ['attesa', 'corso', 'finita'][c[4]] });
-    });
+    var nuovi = R.daApi(dati, p);
+    if (nuovi === 'rileggi') return carica();
+    if (!nuovi) return;
+    dati = nuovi;
     disegnaCampi(); disegnaImpostazioni();
   }
 
