@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Segna i punti, Raduno Volley S3 — Victor Volley</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#053063">
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/fonts.css?v=c0ba2518">
+  <link rel="stylesheet" href="/css/raduno.css?v=06ff343a">
+</head>
+<body>
+  <main class="sg">
+    <section id="attesa" class="sg-centro">
+      <p id="attesaTesto" role="status">Un momento</p>
+      <button id="riprova" class="sg-tasto" type="button" hidden>Riprova</button>
+    </section>
+
+    <section id="accesso" class="sg-centro" hidden>
+      <img src="/assets/logo.png" alt="Victor Volley" width="96" height="96">
+      <h1>Segna i punti del raduno</h1>
+      <form id="modulo" class="sg-modulo">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <p id="errore" class="sg-errore" role="alert"></p>
+        <button id="entra" class="sg-tasto pieno" type="submit">Entra</button>
+      </form>
+    </section>
+
+    <section id="negato" class="sg-centro" hidden>
+      <h1>Accesso non abilitato</h1>
+      <p>Questo account non può segnare i punti del raduno. Chiedi alla segreteria di attivarlo.</p>
+      <button id="esciNegato" class="sg-tasto" type="button">Esci</button>
+    </section>
+
+    <section id="elenco" class="sg-pagina" hidden>
+      <div class="sg-cappello"><h1>Quale campo segni?</h1><button id="esci" type="button">Esci</button></div>
+      <p id="avvisoElenco" class="sg-rete" role="status" hidden></p>
+      <div id="campi" class="sg-campi"></div>
+    </section>
+
+    <section id="segna" class="sg-pagina" hidden>
+      <div id="testa" class="sg-testa">
+        <div><h1 id="titolo"></h1><div id="sotto" class="sg-livello"></div></div>
+        <button id="cambia" type="button">Cambia campo</button>
+      </div>
+      <p id="rete" class="sg-rete" role="status" hidden></p>
+      <div class="sg-squadra" role="group" aria-labelledby="nome-casa">
+        <div class="sg-intesta"><span id="nome-casa"></span><span id="set-casa" class="sg-set">Set vinti </span></div>
+        <div class="sg-conta">
+          <div id="punti-casa" class="sg-punti"></div>
+          <button id="meno-casa" class="sg-meno" type="button" aria-label="Togli un punto">-1</button>
+          <button id="piu-casa" class="sg-piu" type="button" aria-label="Aggiungi un punto">+1</button>
+        </div>
+      </div>
+      <div class="sg-squadra" role="group" aria-labelledby="nome-ospite">
+        <div class="sg-intesta"><span id="nome-ospite"></span><span id="set-ospite" class="sg-set">Set vinti </span></div>
+        <div class="sg-conta">
+          <div id="punti-ospite" class="sg-punti"></div>
+          <button id="meno-ospite" class="sg-meno" type="button" aria-label="Togli un punto">-1</button>
+          <button id="piu-ospite" class="sg-piu" type="button" aria-label="Aggiungi un punto">+1</button>
+        </div>
+      </div>
+      <div class="sg-fondo">
+        <div id="avviso" class="sg-avviso" role="status"></div>
+        <div class="sg-tasti">
+          <button id="annulla" class="sg-tasto" type="button" hidden>No, continua</button>
+          <button id="fine" class="sg-tasto" type="button"></button>
+          <button id="prossima" class="sg-tasto pieno" type="button" hidden>Inizia la prossima</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="domanda" class="sg-domanda" aria-labelledby="domandaTesto">
+      <form method="dialog">
+        <p id="domandaTesto"></p>
+        <div class="sg-tasti">
+          <button class="sg-tasto" value="no">No</button>
+          <button class="sg-tasto pieno" value="si">Sì, segno io</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <script src="/js/vendor/firebase-app-compat.js"></script>
+  <script src="/js/vendor/firebase-firestore-compat.js"></script>
+  <script src="/js/vendor/firebase-auth-compat.js"></script>
+  <script src="/js/firebase-config.js?v=6b9dd403"></script>
+  <script src="/js/password-occhio.js?v=90e3c373"></script>
+  <script src="/js/raduno/config.js?v=8858b992"></script>
+  <script src="/js/raduno/dati.js?v=4bdf0b0e"></script>
+  <script src="/js/raduno/comune.js?v=614a9d42"></script>
+  <script src="/js/raduno/segna-logica.js?v=34571c97"></script>
+  <script src="/js/raduno/segna.js?v=77e5c7cc"></script>
+</body>
+</html>

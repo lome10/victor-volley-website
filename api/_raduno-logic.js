@@ -3,8 +3,9 @@
  * Servito come /api/raduno (rewrite in vercel.json verso api/sitemap.js, come /api/app-pubblico).
  *
  *   GET /api/raduno            -> solo numeri e stato, meno di 300 caratteri. In CDN per PUNTI_SECONDI.
- *   GET /api/raduno?info=<v>   -> nomi e loghi della versione v. In CDN per un giorno: quando cambiano nomi o turni
- *                                 cambia v (campo "v" dei punteggi) e quindi l'indirizzo.
+ *   GET /api/raduno?info=<v>   -> nomi e loghi della versione v. In CDN per un giorno: v e' "versione-p1-...-p6"
+ *                                 (versione del pannello e partita in corso su ogni campo), quindi quando cambia una
+ *                                 squadra o una partita cambia anche l'indirizzo.
  *
  * Il pubblico non legge MAI Firestore: il documento raduni/corrente e' privato e lo legge solo questa funzione, con
  * l'account di servizio. Le letture dipendono dal tempo (una ogni PUNTI_SECONDI per zona della CDN), non da quanti guardano.
@@ -35,11 +36,25 @@ function logo(v) {
   return /^https:\/\/res\.cloudinary\.com\/[^\s"'<>]+$/.test(s) || /^\/?assets\/[\w./ -]+$/.test(s) ? s.replace(/^assets\//, '/assets/') : '';
 }
 
-/** [punti casa, punti ospite, set casa, set ospite, stato] */
+/** [punti casa, punti ospite, set casa, set ospite, stato, presa]. presa = quante volte il campo ha cambiato
+    segnapunti: solo un numero, serve al telefono di chi segna per accorgersi che e' subentrato un altro. */
 function campoPunti(c) {
   const o = c && typeof c === 'object' ? c : {};
   return [intero(o.a, 0, 99, 0), intero(o.b, 0, 99, 0), intero(o.sa, 0, 2, 0), intero(o.sb, 0, 2, 0),
-    Object.prototype.hasOwnProperty.call(STATI, o.stato) ? STATI[o.stato] : 0];
+    Object.prototype.hasOwnProperty.call(STATI, o.stato) ? STATI[o.stato] : 0, intero(o.presa, 0, 999999, 0)];
+}
+
+const ID = /^[a-z0-9]{1,8}$/;
+/** L'id della partita in corso sul campo i; finche' nessuno ha cominciato e' la prima dell'elenco. */
+function partita(d, i) {
+  const c = d['c' + i], t = Array.isArray(d['t' + i]) ? d['t' + i] : [];
+  const p = (c && c.p) || (t[0] && t[0].id);
+  return ID.test(p) ? p : '';
+}
+function versione(d) {
+  const p = [];
+  for (let i = 1; i <= CAMPI; i++) p.push(partita(d, i));
+  return intero(d.versione, 0, 999999, 0) + '-' + p.join('-');
 }
 
 function punti(doc) {
@@ -47,7 +62,7 @@ function punti(doc) {
   const c = [];
   for (let i = 1; i <= CAMPI; i++) c.push(campoPunti(d['c' + i]));
   return {
-    v: intero(d.versione, 0, 999999, 0),
+    v: versione(d),
     set: d.formula === 3 ? 3 : 1,
     p: intero(d.prossima, 5, 300, 15),
     tv: intero(d.prossimaTv, 2, 60, 2),
@@ -59,10 +74,13 @@ function info(doc) {
   const d = doc || {};
   const campi = [];
   for (let i = 1; i <= CAMPI; i++) {
-    const n = d['n' + i] || {};
-    campi.push({ casa: testo(n.casa, 60), ospite: testo(n.ospite, 60), logoCasa: logo(n.logoCasa), logoOspite: logo(n.logoOspite) });
+    const id = partita(d, i);
+    const t = (Array.isArray(d['t' + i]) ? d['t' + i] : []).find((x) => x && id && x.id === id) || {};
+    const s = (k) => (d.squadre && Object.prototype.hasOwnProperty.call(d.squadre, k) && d.squadre[k]) || {};
+    const casa = s(t.casa), ospite = s(t.ospite);
+    campi.push({ casa: testo(casa.nome, 60), ospite: testo(ospite.nome, 60), logoCasa: logo(casa.logo), logoOspite: logo(ospite.logo) });
   }
-  return { v: intero(d.versione, 0, 999999, 0), titolo: testo(d.titolo, 40) || 'Raduno Volley S3', quando: testo(d.quando, 60), campi };
+  return { v: versione(d), titolo: testo(d.titolo, 40) || 'Raduno Volley S3', quando: testo(d.quando, 60), campi };
 }
 
 /* ---------------- lettura, con l'ultima copia buona ---------------- */
@@ -123,7 +141,7 @@ async function gestisci(req, res) {
   const q = req.query || {};
   const v = q.info;
   if (q.raduno !== '1' || Object.keys(q).some((k) => k !== 'raduno' && k !== 'info') ||
-      (v !== undefined && !(typeof v === 'string' && /^(0|[1-9]\d{0,5})$/.test(v)))) {
+      (v !== undefined && !(typeof v === 'string' && /^(0|[1-9]\d{0,5})(-([a-z0-9]{1,8})?){6}$/.test(v)))) {
     return rispondi(res, 400, 'public, s-maxage=60', { errore: 'Parametri non previsti.' });
   }
 
@@ -138,7 +156,7 @@ async function gestisci(req, res) {
   if (v !== undefined) {
     const corpo = info(d.doc);
     /* Versione chiesta e versione letta diverse (nomi appena cambiati): si risponde, ma senza tenerla a lungo. */
-    return corpo.v === Number(v)
+    return corpo.v === v
       ? rispondi(res, 200, `public, s-maxage=${INFO_SECONDI}`, corpo, `public, max-age=${INFO_SECONDI}`)
       : rispondi(res, 200, breve, corpo);
   }

@@ -237,6 +237,69 @@ async function atteso(uid, op, path, data, ok, nota) {
   await atteso('mister', 'get', 'allenatori/mister', null, true); await atteso('mister', 'set', 'allenatori/mister', { categorie: ['X'] }, false);
   await atteso('fam', 'set', 'notifiche/fam', { email: true, aggiornatoIl: 'x' }, true);
 
+  /* ================= 7. raduno Volley S3 ================= */
+  const SU = { nome: 'Uno', attivo: true };
+  for (const [u, d] of [['uno', SU], ['due', { nome: 'Due', attivo: true }], ['pres', { nome: 'Pres', attivo: true }], ['spento', { nome: 'Spento', attivo: false }], ['senza', { nome: 'Senza' }]]) await semina('raduniSegnapunti/' + u, d);
+  const campo = (x) => Object.assign({ a: 5, b: 3, sa: 0, sb: 0, stato: 'corso', chi: 'uno', nome: 'Uno', presa: 2, p: 'p1', prima: null, f: {} }, x);
+  const raduno = async (c1, altro) => semina('raduni/corrente', Object.assign({ aperto: true, versione: 4, formula: 1, t1: [{ id: 'p1' }], squadre: {}, c1: campo(c1), c2: campo({ chi: 'due', nome: 'Due' }) }, altro));
+  const R = 'raduni/corrente';
+  /* prova(uid, c1 nuovo, atteso, nota, c1 di partenza, resto del documento) */
+  const segna = async (u, nuovo, ok, nota, prima, altro) => { await raduno(prima, altro); await atteso(u, 'merge', R, { c1: campo(Object.assign({}, prima, nuovo)) }, ok, nota); };
+
+  await raduno();
+  for (const u of ['uno', 'due', 'pres', 'mas']) await atteso(u, 'get', R, null, true);
+  for (const u of [null, 'estraneo', 'fam', 'mister', 'spento', 'senza', 'seg', 'prs']) { await atteso(u, 'get', R, null, false); await segna(u, { a: 6 }, false, 'chi non segna non scrive', { chi: u || 'x' }); await segna(u, { chi: u || 'x', presa: 3 }, false, 'chi non segna non subentra'); }
+  for (const u of ['uno', 'due', 'seg', null]) await atteso(u, 'get', 'raduni', null, false, 'elenco solo al presidente');
+  await atteso('pres', 'get', 'raduni', null, true, 'serve al backup');
+
+  await segna('uno', { a: 6 }, true, 'un punto');
+  await segna('uno', { a: 99, b: 0 }, true);
+  for (const [x, nota] of [[{ a: 100 }, 'oltre 99'], [{ a: -1 }, 'sotto zero'], [{ a: '6' }, 'testo'], [{ stato: 'boh' }, 'stato'], [{ extra: 1 }, 'campo in piu'], [{ sa: 1 }, 'set nel set unico'],
+    [{ f: { p1: { v: 1 } } }, 'risultati inventati'], [{ p: 'p2' }, 'partita cambiata senza finire'], [{ prima: { a: 1 } }, 'prima incompleta'], [{ chi: 'due' }, 'a nome di un altro'], [{ presa: 1 }, 'presa indietro'], [{ presa: 4 }, 'presa saltata'], [{ nome: 'x'.repeat(41) }, 'nome lungo']]) await segna('uno', x, false, nota);
+  await segna('uno', { a: 6 }, false, 'raduno chiuso', null, { aperto: false });
+  await segna('uno', { a: 6 }, false, 'manca aperto', null, { aperto: null });
+  await raduno(); await atteso('uno', 'set', R, { c1: campo({ a: 6 }) }, false, 'sparirebbe il resto del documento');
+  await raduno(); await atteso('uno', 'merge', R, { c1: { a: 6 } }, false, 'campo incompleto');
+  await raduno(); await atteso('uno', 'merge', R, { c2: campo({ a: 6, chi: 'uno' }) }, false, 'il campo di un altro');
+  await raduno(); await atteso('uno', 'merge', R, { c1: campo({ a: 6 }), c2: campo({ chi: 'uno', nome: 'Uno', presa: 3 }) }, false, 'due campi insieme');
+  for (const x of [{ formula: 3 }, { versione: 5 }, { aperto: false }, { t1: [] }, { squadre: { s1: { nome: 'x' } } }, { c7: campo() }]) { await raduno(); await atteso('uno', 'merge', R, x, false, 'solo dal pannello: ' + Object.keys(x)); }
+  await atteso('uno', 'del', R, null, false); await atteso('uno', 'set', 'raduni/nuovo', { aperto: true }, false);
+
+  /* subentro, e punti in ritardo di chi e' stato sostituito */
+  await segna('due', { chi: 'due', nome: 'Due', presa: 3 }, true, 'subentro');
+  await segna('due', { chi: 'due', nome: 'Due', presa: 3, a: 6 }, false, 'subentro che cambia i punti');
+  await segna('due', { chi: 'due', nome: 'Due' }, false, 'subentro senza alzare presa');
+  await raduno({ chi: 'due', nome: 'Due', presa: 3 }); await atteso('uno', 'merge', R, { c1: campo({ a: 9 }) }, false, 'coda del telefono sostituito');
+  await raduno({ chi: 'uno', presa: 3 }); await atteso('uno', 'merge', R, { c1: campo({ a: 9 }) }, false, 'stesso accesso su due telefoni: vale l\'ultimo');
+  await segna('uno', { chi: 'uno', nome: 'Uno', presa: 3, p: 'p1' }, true, 'prima partita del campo', { p: '', chi: '', nome: '', stato: 'attesa', a: 0, b: 0 });
+  await segna('uno', { a: 1 }, false, 'punti senza partita', { p: '' });
+
+  /* al meglio dei 3 */
+  const TRE = { formula: 3 };
+  await segna('uno', { a: 0, b: 0, sa: 1, prima: { a: 5, b: 3, sa: 0, sb: 0 } }, true, 'fine set', null, TRE);
+  await segna('uno', { sa: 2, stato: 'finita', prima: { a: 5, b: 3, sa: 1, sb: 0 } }, true, 'fine partita', { sa: 1 }, TRE);
+  await segna('uno', { sa: 1, stato: 'corso', prima: null }, true, 'riapri', { sa: 2, stato: 'finita', prima: { a: 5, b: 3, sa: 1, sb: 0 } }, TRE);
+  await segna('uno', { stato: 'finita' }, false, 'finita con un set solo', { sa: 1 }, TRE);
+  await segna('uno', { sa: 2 }, false, 'due set ma non finita', { sa: 1 }, TRE);
+  await segna('uno', { sa: 2, sb: 2, stato: 'finita' }, false, 'due a due', { sa: 1, sb: 1 }, TRE);
+
+  /* la partita dopo */
+  const FINITA = { stato: 'finita', f: { p0: [1, 2, 0, 0] } }, DOPO = { a: 0, b: 0, stato: 'attesa', p: 'p2', f: { p0: [1, 2, 0, 0], p1: [5, 3, 0, 0] } };
+  await segna('uno', DOPO, true, 'partita dopo', FINITA);
+  await segna('uno', DOPO, false, 'da una partita non finita', { f: FINITA.f });
+  for (const [x, nota] of [[{ f: { p0: [1, 2, 0, 0], p1: [9, 3, 0, 0] } }, 'risultato diverso'], [{ f: FINITA.f }, 'risultato perso'], [{ f: { p0: [9, 9, 0, 0], p1: [5, 3, 0, 0] } }, 'risultato vecchio ritoccato'],
+    [{ p: 'p0' }, 'partita gia\' giocata'], [{ p: 'P 2' }, 'id strano'], [{ a: 1 }, 'non da zero']]) await segna('uno', Object.assign({}, DOPO, x), false, nota, FINITA);
+
+  /* pannello: il presidente, sempre alzando versione (anche se e' lui a segnare) */
+  for (const u of ['pres', 'pres2', 'mas']) { await raduno(); await atteso(u, 'merge', R, { formula: 3, versione: 5 }, true); await atteso(u, 'merge', R, { formula: 1 }, false, 'senza alzare versione'); }
+  await raduno(); await atteso('pres', 'merge', R, { c1: campo({ a: 9, chi: 'pres' }) }, false, 'il presidente che segna non scavalca');
+  await raduno(); await atteso('seg', 'merge', R, { formula: 3, versione: 5 }, false);
+  await atteso('mas', 'set', 'raduni/nuovo', { aperto: false, versione: 1 }, true); await atteso('mas', 'del', 'raduni/nuovo', null, true);
+  await atteso('uno', 'get', 'raduniSegnapunti/uno', null, true); await atteso('uno', 'get', 'raduniSegnapunti/due', null, false); await atteso('pres', 'get', 'raduniSegnapunti', null, true);
+  for (const u of ['uno', 'estraneo', 'mister', 'seg', null]) await atteso(u, 'set', 'raduniSegnapunti/' + (u || 'x'), SU, false, 'nessuno si abilita da solo');
+  await atteso('pres2', 'set', 'raduniSegnapunti/nuovo', SU, true);
+  for (const c of ['atleti/a1', 'atletiDati/x', 'budgetSeasons/x', 'dirigenti/pres', 'allenatori/mister']) await atteso('uno', 'get', c, null, false, 'chi segna non vede altro');
+
   console.log(falliti ? 'Collaudo regole: ' + falliti + ' PROBLEMI su ' + n + ' controlli (vedi sopra).' : 'OK: ' + n + ' controlli sulle regole di Firestore (ruoli) con l\'emulatore.');
   process.exit(falliti ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

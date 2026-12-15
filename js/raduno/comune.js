@@ -59,7 +59,8 @@
     var iniziale = function () { dove.textContent = (nome || '').replace(/^(a\.?s\.?d\.?|s\.?s\.?d\.?)\s+/i, '').charAt(0).toUpperCase(); };
     if (!src) return iniziale();
     var img = el('img');
-    img.alt = ''; img.decoding = 'async';
+    /* Contorno chiaro sottile che segue la sagoma: un logo scuro si legge sul blu senza riquadro dietro. */
+    img.className = 'rd-contorno'; img.alt = ''; img.decoding = 'async';
     img.addEventListener('error', function () { if (dove.getAttribute('data-logo') === chiave) { dove.textContent = ''; iniziale(); } });
     img.src = /^https:\/\/res\.cloudinary\.com\//.test(src) ? src.replace('/image/upload/', '/image/upload/f_auto,q_auto,c_limit,w_240/') : src;
     dove.appendChild(img);
