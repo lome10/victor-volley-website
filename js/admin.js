@@ -217,7 +217,7 @@
   ================================================ */
   var SECTIONS = {
     dashboard: 'Dashboard', articoli: 'Articoli', calendario: 'Calendario', allenamenti: 'Allenamenti', presenze: 'Presenze', comunicazioni: 'Avvisi', pianoEditoriale: 'Piano Editoriale',
-    bacheca: 'Bacheca', galleria: 'Galleria', squadre: 'Squadre',
+    bacheca: 'Bacheca', raduno: 'Raduno S3', galleria: 'Galleria', squadre: 'Squadre',
     sponsor: 'Sponsor', atleti: 'Atleti', dirigenti: 'Dirigenti', allenatori: 'Allenatori', datiJson: 'File JSON',
     log: 'Log', budget: 'Budget & Forecast', ricevute: 'Ricevute'
   };
@@ -307,6 +307,7 @@
     if (section === 'comunicazioni') Admin.atleti.renderComunicazioni();
     if (section === 'pianoEditoriale') Admin.pianoEditoriale.render();
     if (section === 'bacheca')    Admin.bacheca.render();
+    if (section === 'raduno')     Admin.raduno.render();
     if (section === 'galleria')   Admin.cms.renderGalleria();
     if (section === 'squadre')    Admin.cms.renderSquadre();
     if (section === 'sponsor')    Admin.cms.renderSponsor();
