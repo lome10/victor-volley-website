@@ -69,7 +69,15 @@
     R.segnaSet(r.set, set);
   }
 
+  /* I nomi sono misurati col carattere che c'e' in quel momento: quando arriva Barlow Condensed si rimisurano. */
+  var ultimi = null;
+  if (document.fonts) document.fonts.addEventListener('loadingdone', function () {
+    document.querySelectorAll('.tv-nome').forEach(function (n) { n.removeAttribute('data-nome'); });
+    if (ultimi) disegna(ultimi[0], ultimi[1]);
+  });
+
   function disegna(punti, info) {
+    ultimi = [punti, info];
     for (var i = 0; i < 6; i++) {
       var c = R.campo(i, punti, info), n = campi[i];
       R.scrivi(n.nome, c.corto + ', ' + c.gioco);
