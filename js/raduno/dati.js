@@ -1,4 +1,4 @@
-/* Raduno Volley S3 — chiede i punteggi e decide quando richiederli (usato dalla TV e dal telefono del pubblico).
+/* Raduno Volley S3 — chiede i punteggi e decide quando richiederli (usato dalla TV e dal telefono del pubblico; chi: 'segna' = elenco campi dei segnapunti).
    - L'intervallo lo dice la risposta ("p" telefoni, "tv" TV, in secondi); se manca vale quello di riserva.
    - Telefoni: uno scarto casuale, cosi' non chiedono tutti nello stesso istante.
    - A schermo spento o scheda nascosta nessuna richiesta; al ritorno si richiede subito, se e' ora.
@@ -10,17 +10,17 @@
 })(this, function () {
   'use strict';
 
-  var RISERVA = { tv: 3, p: 15 };       /* secondi, se la risposta non lo dice */
-  var MASSIMO = { tv: 15, p: 120 };     /* attesa massima dopo tanti errori */
+  var RISERVA = { tv: 3, p: 15, segna: 5 };       /* secondi, se la risposta non lo dice */
+  var MASSIMO = { tv: 15, p: 120, segna: 15 };     /* attesa massima dopo tanti errori */
   var SCADENZA = 8000;                  /* ms: oltre, la richiesta vale come errore */
 
-  /** Millisecondi da aspettare. chi: 'tv' | 'p'; errori: quanti di fila; caso: numero da 0 a 1. */
+  /** Millisecondi da aspettare. chi: 'tv' | 'p' | 'segna'; errori: quanti di fila; caso: numero da 0 a 1. */
   function attesa(chi, risposta, errori, caso) {
     var s = risposta && +risposta[chi];
     if (!(s >= 2 && s <= 300)) s = RISERVA[chi];
     if (errori > 0) s = Math.max(s, Math.min(MASSIMO[chi], s * Math.pow(2, errori)));
     /* Telefoni: da 0 a un quarto in piu' (15 s -> da 15 a 18,75), il doppio dopo un errore. La TV e' una sola. */
-    var scarto = chi === 'tv' ? 0 : s * (errori > 0 ? 0.5 : 0.25) * caso;
+    var scarto = chi !== 'p' ? 0 : s * (errori > 0 ? 0.5 : 0.25) * caso;
     return Math.round((s + scarto) * 1000);
   }
 

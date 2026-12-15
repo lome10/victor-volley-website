@@ -10,6 +10,7 @@ h1,h2{margin:0}
 .rd-set{display:flex}
 .rd-set span{flex:none;border:3px solid #fff}
 .rd-set .vinto{background:#fff}
+.rd-contorno{filter:drop-shadow(1px 0 0 #E6EBF1) drop-shadow(-1px 0 0 #E6EBF1) drop-shadow(0 1px 0 #E6EBF1) drop-shadow(0 -1px 0 #E6EBF1)}
 .rd-nastro{flex:none;background:#fff;overflow:hidden;display:flex;align-items:center}
 .rd-nastro-gruppo{display:flex;align-items:center;flex:none}
 .rd-nastro-gruppo img{flex:none}
@@ -102,4 +103,66 @@ h1,h2{margin:0}
   .tel-grande{width:88px;font-size:80px;line-height:76px}
   .tel-testa h2{font-size:24px}
   .tel-testa span{font-size:15px}
+}
+
+/* ---------- telefono di chi segna (/raduno-segna) ---------- */
+.sg{height:100vh;height:100dvh;min-height:600px;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+.sg button{border-radius:0;font-family:Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
+.sg button:focus-visible,.sg input:focus-visible{outline:3px solid #7FC4FF;outline-offset:2px}
+.sg-pagina{flex:1;min-height:0;display:flex;flex-direction:column}
+.sg-centro{flex:1;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;font-size:18px;line-height:26px}
+.sg-centro h1{font:800 30px/34px 'Barlow Condensed',Barlow,sans-serif}
+.sg-centro p{margin:0}
+.sg-centro .sg-tasto{flex:none;width:100%;max-width:340px}
+.sg-modulo{width:100%;max-width:340px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.sg-modulo label{font-size:17px;font-weight:600}
+.sg-modulo input{width:100%;height:52px;margin-bottom:8px;padding:0 12px;border:2px solid #7FA3CC;border-radius:0;background:#fff;color:#053063;font:600 18px Barlow,sans-serif}
+.sg-errore{min-height:26px;font-weight:700;color:#FFD7D5}
+.sg-cappello{height:64px;flex:none;padding:0 16px;background:#fff;color:#053063;display:flex;align-items:center;justify-content:space-between}
+.sg-cappello h1{font:800 28px/32px 'Barlow Condensed',Barlow,sans-serif}
+.sg-cappello button{height:44px;padding:0 12px;border:0;background:none;color:inherit;font-size:17px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.sg-campi{flex:1;min-height:0;display:flex;flex-direction:column}
+.sg-campi[aria-busy]{opacity:.6}
+.sg-riga{flex:1;min-height:0;padding:0 16px 0 0;border:0;border-bottom:1px solid #5C86B5;background:none;color:#fff;text-align:left;display:flex;align-items:center;gap:16px}
+.sg-riga:disabled{color:#C3D6EC;cursor:default}
+.sg-numero{width:76px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;font:800 60px/1 'Barlow Condensed',Barlow,sans-serif}
+.sg-nomi{flex:1;min-width:0;display:flex;flex-direction:column;font-size:19px;line-height:26px;font-weight:600}
+.sg-nomi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-sotto{font-size:15px;line-height:22px;color:#C3D6EC}
+.sg-risultato{flex:none;font:800 36px/1 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.sg-testa{height:76px;flex:none;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.sg-testa h1{font:800 34px/36px 'Barlow Condensed',Barlow,sans-serif}
+.sg-livello{font-size:16px;line-height:20px;font-weight:600}
+.sg-testa button{height:48px;flex:none;padding:0 14px;border:2px solid currentColor;background:none;color:inherit;font-size:17px;font-weight:700}
+.sg-rete{flex:none;margin:0;padding:8px 16px;background:#FFD400;color:#053063;font-size:17px;line-height:22px;font-weight:700;text-align:center}
+.sg-squadra{flex:1;min-height:0;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.sg-squadra+.sg-squadra{border-top:1px solid #5C86B5}
+.sg-intesta{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 30px/34px 'Barlow Condensed',Barlow,sans-serif}
+.sg-intesta>:first-child{min-width:0;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sg-set{flex:none;display:flex;align-items:center;gap:6px;font:600 17px Barlow,sans-serif}
+.sg .rd-set{gap:6px}
+.sg .rd-set span{width:18px;height:18px;border-width:2px}
+.sg-conta{display:flex;align-items:center;gap:12px}
+.sg-punti{width:138px;flex:none;font:800 136px/124px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.sg-meno,.sg-piu{height:136px;padding:0}
+.sg .sg-meno,.sg .sg-piu{font-family:'Barlow Condensed',Barlow,sans-serif}
+.sg-meno{width:64px;flex:none;border:2px solid #7FA3CC;background:none;color:#fff;font-size:34px;font-weight:700}
+.sg-piu{flex:1;min-width:0;border:0;background:#fff;color:#053063;font-size:72px;font-weight:800}
+.sg-piu:active{background:#C3D6EC}
+.sg-conta button:disabled{opacity:.35;cursor:default}
+.sg-fondo{flex:none;padding:12px 16px 20px;border-top:1px solid #5C86B5;display:flex;flex-direction:column;gap:10px}
+.sg-avviso{min-height:24px;font-size:18px;line-height:24px;font-weight:600;text-align:center}
+.sg-tasti{display:flex;gap:12px}
+.sg-tasto{flex:1;height:56px;padding:0;border:2px solid #7FA3CC;background:none;color:#fff;font-size:19px;font-weight:700}
+.sg-tasto.pieno{background:#fff;color:#053063}
+.sg-domanda{width:min(360px,calc(100vw - 32px));padding:20px;border:0;background:#fff;color:#053063;font-size:20px;line-height:28px;font-weight:600}
+.sg-domanda::backdrop{background:rgb(2 20 43 / .75)}
+.sg-domanda p{margin:0 0 20px}
+.sg-domanda .sg-tasto{border-color:#053063;color:#053063}
+.sg-domanda .sg-tasto.pieno{background:#053063;color:#fff}
+@media (max-width:359px),(max-height:700px){
+  .sg-punti{width:104px;font-size:100px;line-height:92px}
+  .sg-meno,.sg-piu{height:100px}
+  .sg-intesta{font-size:26px;line-height:28px}
+  .sg-squadra{padding-block:8px}
 }

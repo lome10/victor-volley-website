@@ -96,7 +96,8 @@
     'pianoEditoriale', 'promemoria', 'rateAtleti', 'sottospese',
     'sponsorizzazioni', 'tranchePagamento', 'vociSpesa', 'tessere', 'supercoppaBari', 'altreEntrate', 'settings', 'siteData',
     'accessi', 'allenamenti', 'allenamentiEccezioni', 'atletiDati', 'comunicazioni', 'presenze',
-    'ricevute', 'contatoriRicevute', 'firme', 'notifiche', 'promemoriaInviati', 'presenzeAllenamento', 'giocatoriDati'
+    'ricevute', 'contatoriRicevute', 'firme', 'notifiche', 'promemoriaInviati', 'presenzeAllenamento', 'giocatoriDati',
+    'raduni', 'raduniSegnapunti'
   ];
 
   document.getElementById('btnExportBackup').addEventListener('click', function () {

@@ -238,6 +238,75 @@ service cloud.firestore {
     match /inviti/{id}                    { allow read, write: if false; }
     // Codici anti-doppione delle emissioni di ricevute (id = codice inviato dal pannello): li scrive e legge solo il server.
     match /ricevuteRichieste/{id}         { allow read, write: if false; }
+    // RADUNO VOLLEY S3 (VVW-63). Un solo documento, raduni/corrente: c1…c6 = punteggi dei 6 campi, t1…t6 = partite
+    // di ogni campo in ordine, squadre = nomi e loghi, più aperto, formula (1 = set unico, 3 = meglio dei 3) e versione. Il pubblico NON lo legge: passa da
+    // /api/raduno. I segnapunti lo leggono uno alla volta (niente elenco); il presidente anche in elenco (backup).
+    //
+    // Chi segna può solo, e solo a raduno aperto, riscrivere UN campo alla volta:
+    //   - i punti, se il campo è suo e «presa» e «p» (la partita) sono quelli che conosce. Un telefono a cui il campo è
+    //     stato tolto viene quindi rifiutato anche se invia in ritardo i punti che aveva in coda;
+    //   - la partita dopo: solo da una partita finita, ripartendo da zero e mettendo in «f» proprio il risultato che c'era;
+    //   - il subentro: si intesta il campo e alza «presa» di uno, senza toccare il punteggio (se «p» è vuoto sceglie
+    //     la prima partita).
+    // Il presidente modifica tutto il resto dal pannello, ma ogni sua modifica deve alzare «versione»: così neanche un
+    // presidente che segna col telefono può scavalcare il controllo qui sopra.
+    function segnapuntiRaduno() {
+      return signedIn() && exists(/databases/$(database)/documents/raduniSegnapunti/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/raduniSegnapunti/$(request.auth.uid)).data.get('attivo', false) == true;
+    }
+    function numeroRaduno(n, max) { return n is int && n >= 0 && n <= max; }
+    function setRadunoValidi(c, formula) {
+      return numeroRaduno(c.sa, 2) && numeroRaduno(c.sb, 2) && (formula == 3
+        ? c.sa + c.sb <= 3 && (c.stato == 'finita') == (c.sa == 2 || c.sb == 2)
+        : c.sa == 0 && c.sb == 0);
+    }
+    function primaRadunoValida(p) {
+      return p == null || (p is map && p.keys().hasOnly(['a', 'b', 'sa', 'sb']) && p.keys().hasAll(['a', 'b', 'sa', 'sb']) &&
+        numeroRaduno(p.a, 99) && numeroRaduno(p.b, 99) && numeroRaduno(p.sa, 1) && numeroRaduno(p.sb, 1));
+    }
+    // I punti della partita in corso.
+    function puntiRadunoValidi(nuovo, vecchio, formula) {
+      return nuovo.p == vecchio.p && nuovo.p != '' && nuovo.f == vecchio.f &&
+        numeroRaduno(nuovo.a, 99) && numeroRaduno(nuovo.b, 99) && nuovo.stato in ['attesa', 'corso', 'finita'] &&
+        setRadunoValidi(nuovo, formula) && primaRadunoValida(nuovo.prima);
+    }
+    // La partita dopo: si riparte da zero e in «f» si aggiunge solo il risultato di quella appena finita.
+    function prossimaRadunoValida(nuovo, vecchio) {
+      return vecchio.stato == 'finita' && nuovo.p is string && nuovo.p.matches('^[a-z0-9]{1,8}$') && nuovo.p != vecchio.p &&
+        !(nuovo.p in vecchio.f) && nuovo.stato == 'attesa' && nuovo.prima == null &&
+        nuovo.a == 0 && nuovo.b == 0 && nuovo.sa == 0 && nuovo.sb == 0 &&
+        nuovo.f is map && nuovo.f.diff(vecchio.f).affectedKeys().hasOnly([vecchio.p]) &&
+        nuovo.f[vecchio.p] == [vecchio.a, vecchio.b, vecchio.sa, vecchio.sb];
+    }
+    function campoRadunoValido(nuovo, vecchio, formula) {
+      return nuovo is map &&
+        nuovo.keys().hasOnly(['a', 'b', 'sa', 'sb', 'stato', 'chi', 'nome', 'presa', 'p', 'prima', 'f']) &&
+        nuovo.keys().hasAll(['a', 'b', 'sa', 'sb', 'stato', 'chi', 'nome', 'presa', 'p', 'prima', 'f']) &&
+        nuovo.chi == request.auth.uid &&
+        nuovo.nome is string && nuovo.nome.size() <= 40 &&
+        (nuovo.presa == vecchio.presa + 1
+          ? nuovo.diff(vecchio).affectedKeys().hasOnly(['chi', 'nome', 'presa', 'p']) &&
+            (nuovo.p == vecchio.p || (vecchio.p == '' && nuovo.p is string && nuovo.p.matches('^[a-z0-9]{1,8}$')))
+          : (nuovo.presa == vecchio.presa && vecchio.chi == request.auth.uid &&
+             (puntiRadunoValidi(nuovo, vecchio, formula) || prossimaRadunoValida(nuovo, vecchio))));
+    }
+    function soloCampoRaduno(c) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([c]) &&
+        campoRadunoValido(request.resource.data[c], resource.data[c], resource.data.formula);
+    }
+    match /raduni/{id} {
+      allow get: if segnapuntiRaduno() || isPresidente();
+      allow list, create, delete: if isPresidente();
+      allow update: if (resource.data.aperto == true && segnapuntiRaduno() &&
+          (soloCampoRaduno('c1') || soloCampoRaduno('c2') || soloCampoRaduno('c3') ||
+           soloCampoRaduno('c4') || soloCampoRaduno('c5') || soloCampoRaduno('c6'))) ||
+        (isPresidente() && request.resource.data.versione is int && request.resource.data.versione > resource.data.versione);
+    }
+    // Chi può segnare il raduno: un documento per account (id = uid, campi nome e attivo). NON dà accesso a nient'altro del sito.
+    match /raduniSegnapunti/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isPresidente());
+      allow write: if isPresidente();
+    }
     match /tessere/{document=**}          { allow read, write: if isPresidente(); }
     match /supercoppaBari/{document=**}   { allow read, write: if isPresidente(); }
     match /altreEntrate/{document=**}     { allow read, write: if isPresidente(); }
