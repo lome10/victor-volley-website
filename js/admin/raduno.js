@@ -345,16 +345,22 @@
   $('raSquadraSito').addEventListener('change', function () { if (this.value) scegliLogo(this.value); });
   $('raSquadraSenza').addEventListener('click', function () { $('raSquadraSito').value = ''; scegliLogo(''); $('raSquadraSito').focus(); });
 
+  /* Limiti del file: oltre, il browser resta bloccato a ridurre l'immagine. 25 milioni di punti = 5000 x 5000. */
+  var LOGO_PESO = 10 * 1024 * 1024, LOGO_PUNTI = 25e6, LOGO_ATTESA = 30000;
   $('raSquadraFile').addEventListener('change', function () {
     var file = this.files[0], giro = ++caricamento, prima = logoScelto;
     if (!file) { $('raSquadraSalva').disabled = false; return; }
-    var fallito = function (e) {
+    var fallito = function (e, testo) {
       if (giro !== caricamento) return;
+      caricamento++;      /* quello che arriva dopo non conta più */
+      clearTimeout(attesa);
       console.error('[raduno] logo', e);
       $('raSquadraSalva').disabled = false;
       $('raSquadraFile').value = '';
-      mostraLogo(prima, 'Logo non caricato: riprova, meglio con un’immagine PNG o JPG.');
+      mostraLogo(prima, testo || 'Logo non caricato: riprova, meglio con un’immagine PNG o JPG.');
     };
+    if (file.size > LOGO_PESO) return fallito(new Error('file di ' + file.size + ' byte'), 'Logo non caricato: il file pesa troppo, al massimo 10 MB.');
+    var attesa = setTimeout(function () { fallito(new Error('tempo scaduto'), 'Logo non caricato: ci mette troppo. Controlla la rete e riprova.'); }, LOGO_ATTESA);
     $('raSquadraSalva').disabled = true;
     $('raSquadraLogoStato').textContent = 'Carico il logo…';
     /* logoPng non avvisa se il file non è un'immagine: lo si controlla prima (data: perché la CSP non ammette blob:). */
@@ -362,9 +368,16 @@
     lettore.onerror = prova.onerror = function () { fallito(new Error('immagine non leggibile')); };
     lettore.onload = function () { prova.src = lettore.result; };
     prova.onload = function () {
+      if (giro !== caricamento) return;
+      if (prova.naturalWidth * prova.naturalHeight > LOGO_PUNTI) {
+        return fallito(new Error(prova.naturalWidth + 'x' + prova.naturalHeight), 'Logo non caricato: l’immagine è troppo grande, al massimo 5000 × 5000 punti.');
+      }
       A.cms.logoPng(file, 256, function (dataUrl, blob) {
+        if (giro !== caricamento) return;
+        if (!blob) return fallito(new Error('immagine non convertita'));
         window.PhotoDB.uploadImage(blob, 'raduno-' + Date.now() + '.png').then(function (j) {
           if (giro !== caricamento) return;
+          clearTimeout(attesa);
           $('raSquadraSalva').disabled = false;
           $('raSquadraSito').value = '';
           mostraLogo(j.secure_url, 'Logo caricato: ora premi Salva.');
