@@ -22,6 +22,10 @@
       "destination": "/api/sitemap?app=1"
     },
     {
+      "source": "/api/raduno",
+      "destination": "/api/sitemap?raduno=1"
+    },
+    {
       "source": "/api/emetti-ricevuta",
       "destination": "/api/invia-ricevuta?azione=emetti"
     },

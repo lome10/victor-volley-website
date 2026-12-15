@@ -1,0 +1,105 @@
+/* Raduno Volley S3: TV (/raduno-tv) e telefono del pubblico (/raduno). Misure e colori dei disegni approvati. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#053063;color:#fff;font-family:Barlow,sans-serif}
+[hidden]{display:none!important}
+h1,h2{margin:0}
+.rd-white{background:#E6EBF1;color:#053063}
+.rd-green{background:#237A2B;color:#fff}
+.rd-red{background:#CC171A;color:#fff}
+.rd-set{display:flex}
+.rd-set span{flex:none;border:3px solid #fff}
+.rd-set .vinto{background:#fff}
+.rd-nastro{flex:none;background:#fff;overflow:hidden;display:flex;align-items:center}
+.rd-nastro-gruppo{display:flex;align-items:center;flex:none}
+.rd-nastro-gruppo img{flex:none}
+@keyframes rd-nastro{to{transform:translateX(-100%)}}
+
+/* ---------- TV ---------- */
+.tv{overflow:hidden;height:100vh}
+.tv-palco{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;display:flex;flex-direction:column}
+.tv-cappello{height:132px;flex:none;padding:0 40px;position:relative;background:#fff;color:#053063;display:flex;align-items:center;justify-content:space-between}
+.tv-titolo{display:flex;align-items:center;gap:24px}
+.tv-titolo h1{font:800 60px/60px 'Barlow Condensed',Barlow,sans-serif}
+.tv-quando{margin-top:4px;font-size:26px;line-height:32px;font-weight:600;color:#35506F}
+.tv-loghi{display:flex;align-items:center;gap:24px}
+.tv-puglia{position:absolute;left:600px;top:12px}
+.tv-ora{position:absolute;left:810px;top:8px;width:300px;text-align:center;font:800 116px/116px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.tv-campi{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tv-colonna{min-height:0;display:flex;flex-direction:column}
+.tv-colonna+.tv-colonna{border-left:2px solid #5C86B5}
+.tv-livello{height:60px;flex:none;padding:0 40px;display:flex;align-items:center;justify-content:space-between;font:700 38px/1 'Barlow Condensed',Barlow,sans-serif}
+.tv-contro{font-weight:600;font-size:32px}
+.tv-campo{flex:1 1 0;min-height:0;padding:20px 40px 16px;display:flex;flex-direction:column}
+.tv-campo:nth-child(2){border-bottom:2px solid #5C86B5}
+.tv-cima{flex:none;display:flex;justify-content:space-between;font-size:28px;line-height:34px;font-weight:600;color:#C3D6EC}
+.tv-stato{color:#fff}
+.tv-riga{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:22px}
+.tv-riga.vuota{visibility:hidden}
+.tv-logo{width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center;font:700 64px/1 'Barlow Condensed',Barlow,sans-serif;color:#C3D6EC}
+.tv-logo img{width:100%;height:100%;object-fit:contain}
+.tv-mezzo{flex:1;min-width:0}
+.tv-nome{display:block;overflow:hidden;max-height:2.1em;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:600;font-size:46px;line-height:46px}
+.tv .rd-set{gap:8px;margin-top:10px}
+.tv .rd-set span{width:24px;height:24px}
+.tv-punti{width:170px;flex:none;text-align:right;font:800 148px/130px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.tv-avviso{color:#B3130F;font-weight:700}
+.tv .rd-nastro{height:128px}
+.tv .rd-nastro-gruppo img{margin-right:72px}
+/* In TV il nastro gira sempre: non c'e' nessuno che possa fermarlo e deve far vedere tutti gli sponsor. */
+.tv .rd-nastro-gruppo{animation:rd-nastro 70s linear infinite}
+
+/* ---------- telefono ---------- */
+.tel{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+.tel a{color:inherit;text-decoration:none;touch-action:manipulation}
+.tel a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.tel-cappello{height:72px;flex:none;padding:0 16px;background:#fff;color:#053063;display:flex;align-items:center;justify-content:space-between}
+.tel-titolo{display:flex;align-items:center;gap:10px}
+.tel-titolo h1{font:800 26px/28px 'Barlow Condensed',Barlow,sans-serif}
+.tel-avviso{font-size:14px;line-height:18px;font-weight:600;color:#35506F}
+.tel-avviso.fermo{color:#B3130F}
+.tel main{flex:1;display:flex;flex-direction:column}
+.tel-lista,.tel-dettaglio{flex:1;display:flex;flex-direction:column}
+.tel-gruppo{flex:1;display:flex;flex-direction:column}
+.tel-livello{height:28px;flex:none;padding:0 16px;display:flex;align-items:center;font-size:16px;font-weight:700}
+.tel-riga{flex:1;min-height:84px;padding:4px 16px;border-bottom:1px solid #5C86B5;display:flex;align-items:center}
+.tel-dove{width:84px;flex:none;display:flex;flex-direction:column;font-size:15px;line-height:20px;font-weight:600;color:#C3D6EC}
+.tel-stato{color:#fff}
+.tel-nomi{flex:1;min-width:0;display:flex;flex-direction:column;font-size:18px;line-height:36px;font-weight:600}
+.tel-nomi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tel-punti{width:52px;flex:none;display:flex;flex-direction:column;text-align:right;font:800 36px/36px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.tel-torna{flex:none;height:48px;padding:0 16px;display:flex;align-items:center;font-size:17px;font-weight:600}
+.tel .tel-torna{text-decoration:underline;text-underline-offset:4px}
+.tel-testa{height:48px;flex:none;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.tel-testa h2{font:800 28px/1 'Barlow Condensed',Barlow,sans-serif}
+.tel-testa span{font-size:17px;font-weight:700}
+.tel-squadre{flex:1;padding:0 16px;display:flex;flex-direction:column}
+.tel-squadra{flex:1;min-height:130px;display:flex;align-items:center;gap:14px}
+.tel-squadra+.tel-squadra{border-top:1px solid #5C86B5}
+.tel-logo{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;font:700 44px/1 'Barlow Condensed',Barlow,sans-serif;color:#C3D6EC}
+.tel-logo img{width:100%;height:100%;object-fit:contain}
+.tel-nome{flex:1;min-width:0;font:600 30px/32px 'Barlow Condensed',Barlow,sans-serif;overflow-wrap:break-word}
+.tel .rd-set{gap:6px;margin-top:8px}
+.tel .rd-set span{width:18px;height:18px;border-width:2px}
+.tel-grande{width:132px;flex:none;text-align:right;font:800 120px/110px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.tel-tasti{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#5C86B5;border-top:1px solid #5C86B5}
+.tel-tasto{height:68px;background:#053063;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:19px;font-weight:600}
+.tel-tasto[aria-current]{background:#fff;color:#053063}
+.tel .tel-tasto[aria-current]{color:#053063}
+.tel-risultato{min-height:30px;font:700 28px/30px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.tel .rd-nastro{height:76px;position:sticky;bottom:0;overflow-x:auto;scrollbar-width:none}
+.tel .rd-nastro-gruppo img{margin-right:32px}
+@media (prefers-reduced-motion:no-preference){
+  .tel .rd-nastro{overflow:hidden}
+  .tel .rd-nastro-gruppo{animation:rd-nastro 45s linear infinite}
+}
+/* Telefoni molto stretti */
+@media (max-width:359px){
+  .tel-titolo h1{font-size:22px;line-height:24px}
+  .tel-squadra{gap:10px}
+  .tel-logo{width:44px;height:44px;font-size:32px}
+  .tel-nome{font-size:24px;line-height:26px}
+  .tel-grande{width:88px;font-size:80px;line-height:76px}
+  .tel-testa h2{font-size:24px}
+  .tel-testa span{font-size:15px}
+}
