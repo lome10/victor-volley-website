@@ -18,11 +18,14 @@
   function mostra(quale) { ['attesa', 'accesso', 'negato', 'elenco', 'segna'].forEach(function (id) { $(id).hidden = id !== quale; }); }
   function vietato(e) { return e && e.code === 'permission-denied'; }
 
+  /* Una memoria per ogni accesso: se sullo stesso telefono entra un'altra persona, i punti in coda della prima restano. */
+  function chiaveMia() { return CHIAVE + '-' + utente.uid; }
   function salva() {
-    try { if (mio) localStorage.setItem(CHIAVE, JSON.stringify(mio)); else localStorage.removeItem(CHIAVE); } catch (e) { /* memoria piena o bloccata: si continua */ }
+    if (!utente) return;
+    try { if (mio) localStorage.setItem(chiaveMia(), JSON.stringify(mio)); else localStorage.removeItem(chiaveMia()); } catch (e) { /* memoria piena o bloccata: si continua */ }
   }
   function ricorda() {
-    try { var m = JSON.parse(localStorage.getItem(CHIAVE)); return m && m.uid === utente.uid && m.c && m.campo >= 0 && m.campo < 6 ? m : null; } catch (e) { return null; }
+    try { var m = JSON.parse(localStorage.getItem(chiaveMia())); return m && m.uid === utente.uid && m.c && m.campo >= 0 && m.campo < 6 ? m : null; } catch (e) { return null; }
   }
 
   /* ---------------- accesso ---------------- */
@@ -194,6 +197,7 @@
       salva(); disegna();
     }).catch(function (e) {
       finito();
+      if (mio !== m) return;
       if (vietato(e)) { perso(''); return mostra('negato'); }
       if (m.rifiutato) setTimeout(function () { if (mio === m) verifica(); }, 3000);
     });
