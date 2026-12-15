@@ -30,7 +30,7 @@ const sitemap = require('../api/sitemap');
 
 const PUNTI = [[7, 5], [11, 9], [14, 12], [6, 8], [10, 10], [13, 9]];
 const SET = [[0, 0], [1, 0], [0, 1], [0, 0], [1, 1], [0, 0]];
-const LUNGHI = ['A.S.D. Pallavolo Volley Calimera', 'Salento Best Volley Taviano', 'Scuola di Pallavolo Serra dei Giardini', 'Olimpia S.B.V. Galatina'];
+const LUNGHI = ['Polisportiva Volley Santa Maria di Leuca', 'A.S.D. Pallavolo Volley Calimera', 'Salento Best Volley Taviano', 'Scuola di Pallavolo Serra dei Giardini', 'Olimpia S.B.V. Galatina'];
 let scenario = {}, punti, letture = 0, richieste = 0, versione = 1, salva = async () => {};
 async function da_capo(s) { scenario = s; punti = PUNTI.map((p) => p.slice()); versione++; await salva(); }
 
@@ -40,7 +40,7 @@ function documento() {
   if (scenario.prossima) d.prossima = +scenario.prossima;
   for (let i = 0; i < 12; i++) {
     d.squadre['s' + (i + 1)] = {
-      nome: scenario.lunghi ? LUNGHI[(Math.floor(i / 2) + i % 2) % 4] : 'Società ' + (i + 1),
+      nome: scenario.lunghi ? LUNGHI[(Math.floor(i / 2) + i % 2) % LUNGHI.length] : 'Società ' + (i + 1),
       logo: ['', '/assets/raduno/non-esiste.webp', '/assets/squadre/cutrofiano-volley.png', '/assets/logo.png'][i % 4]
     };
   }

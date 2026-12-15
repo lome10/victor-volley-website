@@ -11,7 +11,7 @@
   var R = window.Raduno, S = window.RadunoSegna, auth = window.auth, doc = window.db.collection('raduni').doc('corrente');
   var CHIAVE = 'vv-raduno-segna', PAUSA = 600;      /* ms tra un invio e il successivo */
   var utente = null, nome = '', punti = null, info = null, avviato = false;
-  var mio = null;            /* { uid, campo (0-5), formula, turni, c, sporco } : il campo che sto segnando io */
+  var mio = null;            /* { uid, campo (0-5), formula, turni, nomi, c, sporco } : il campo che sto segnando io */
   var inVolo = false, lento = false, chiede = false, occupato = false, tImmediato = null, tLento = null;
 
   function $(id) { return document.getElementById(id); }
@@ -150,19 +150,19 @@
 
   /* Transazione: il punteggio si prende com'e' in quel momento, senza toccarlo. */
   function prendi(i, presa) {
-    var chiave = 'c' + (i + 1), nuovo, formula, turni;
+    var chiave = 'c' + (i + 1), nuovo, formula, turni, nomi;
     window.db.runTransaction(function (t) {
       return t.get(doc).then(function (s) {
         var d = s.data(), c = d[chiave], cambi = {};
         if (c.presa !== presa) throw new Error('gia preso');
         turni = d['t' + (i + 1)] || []; formula = d.formula;
-        nuovo = S.prendi(c, utente.uid, nome, turni);
+        nuovo = S.prendi(c, utente.uid, nome, turni); nomi = S.nomi(d, i + 1, nuovo.p);
         cambi[chiave] = nuovo;
         t.update(doc, cambi);
       });
     }).then(function () {
       finito();
-      mio = { uid: utente.uid, campo: i, formula: formula, turni: turni, c: nuovo, sporco: false };
+      mio = { uid: utente.uid, campo: i, formula: formula, turni: turni, nomi: nomi, c: nuovo, sporco: false };
       salva(); apriMio();
     }).catch(function (e) {
       finito();
@@ -188,7 +188,7 @@
       var c = d['c' + (m.campo + 1)];
       if (!d.aperto) return perso('Il raduno è chiuso.');
       if (c.presa !== m.c.presa) return perso('Il campo ' + (m.campo + 1) + ' adesso lo segna ' + (c.chi === utente.uid ? 'un altro telefono con il tuo accesso' : c.nome) + '.');
-      m.formula = d.formula; m.turni = d['t' + (m.campo + 1)] || [];
+      m.formula = d.formula; m.turni = d['t' + (m.campo + 1)] || []; m.nomi = S.nomi(d, m.campo + 1, m.c.p);
       if (m.sporco) return m.rifiutato ? perso('Il server non ha accettato il punteggio del campo ' + (m.campo + 1) + '. Riapri il campo e controlla i punti.') : invia();
       if (!S.uguali(c, m.c)) m.c = c;
       salva(); disegna();
@@ -255,14 +255,14 @@
   $('prossima').addEventListener('click', function () {
     if (!mio || occupato) return;
     if (mio.sporco) return avvisaRete('Aspetta: ci sono punti non ancora inviati');
-    var m = mio, chiave = 'c' + (m.campo + 1), nuovo, turni;
+    var m = mio, chiave = 'c' + (m.campo + 1), nuovo, turni, nomi;
     occupato = true; $('prossima').disabled = true;
     window.db.runTransaction(function (t) {
       return t.get(doc).then(function (s) {
         var d = s.data(), c = d[chiave], cambi = {};
         if (!d.aperto || c.presa !== m.c.presa || !S.uguali(c, m.c)) throw new Error('cambiato');
         turni = d['t' + (m.campo + 1)] || [];
-        nuovo = S.inizia(c, S.prossima(c, turni));
+        nuovo = S.inizia(c, S.prossima(c, turni)); nomi = S.nomi(d, m.campo + 1, nuovo.p);
         if (nuovo === c) return;
         cambi[chiave] = nuovo;
         t.update(doc, cambi);
@@ -270,7 +270,7 @@
     }).then(function () {
       finito();
       if (mio !== m) return;
-      m.c = nuovo; m.turni = turni; salva(); disegna();
+      m.c = nuovo; m.turni = turni; m.nomi = nomi; salva(); disegna();
     }, function (e) {
       finito();
       if (mio !== m) return;
@@ -287,19 +287,17 @@
 
   function apriMio() { mostra('segna'); disegna(); }
 
-  /* I nomi arrivano dalla CDN: appena cambiata partita sono ancora quelli di prima, e allora non si mostrano. */
-  function nomi(i) { return info && info.v.split('-')[i + 1] === mio.c.p ? info.campi[i] : null; }
 
   function disegna() {
     if (!mio) return;
-    var i = mio.campo, c = mio.c, l = R.LIVELLI[i % 3], n = nomi(i), tre = mio.formula === 3, finita = c.stato === 'finita';
+    var i = mio.campo, c = mio.c, l = R.LIVELLI[i % 3], n = mio.nomi && mio.nomi.p === c.p ? mio.nomi : null, tre = mio.formula === 3, finita = c.stato === 'finita';
     $('testa').className = 'sg-testa rd-' + l.classe;
     R.scrivi($('titolo'), 'Campo ' + (i + 1) + (tre && !finita ? ', set ' + Math.min(3, c.sa + c.sb + 1) : ''));
     R.scrivi($('sotto'), l.nome + ' ' + l.contro + ', ' + (i < 3 ? 'Volley' : 'Spike') + (finita ? ', finita' : ''));
-    [[casa, n ? n.casa : 'Prima squadra', c.a, c.sa], [ospite, n ? n.ospite : 'Seconda squadra', c.b, c.sb]].forEach(function (x) {
+    [[casa, n ? n.casa || 'Prima squadra' : 'Carico le squadre', c.a, c.sa], [ospite, n ? n.ospite || 'Seconda squadra' : 'Carico le squadre', c.b, c.sb]].forEach(function (x) {
       R.scrivi(x[0].nome, x[1]); R.scrivi(x[0].punti, x[2]);
       x[0].boxSet.hidden = !tre; R.segnaSet(x[0].set, x[3]);
-      x[0].tasti.forEach(function (t) { t.disabled = finita; });
+      x[0].tasti.forEach(function (t) { t.disabled = finita || !n; }   /* senza i nomi veri non si segna: si darebbe il punto alla squadra sbagliata */);
     });
     $('rete').hidden = !lento;
     if (lento) R.scrivi($('rete'), 'Punti non ancora inviati. Continua pure, partono da soli');

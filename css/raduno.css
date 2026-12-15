@@ -70,12 +70,13 @@ h1,h2{margin:0}
 .tel-lista,.tel-dettaglio{flex:1;display:flex;flex-direction:column}
 .tel-gruppo{flex:1;display:flex;flex-direction:column}
 .tel-livello{height:28px;flex:none;padding:0 16px;display:flex;align-items:center;font-size:16px;font-weight:700}
-.tel-riga{flex:1;min-height:84px;padding:4px 16px;border-bottom:1px solid #5C86B5;display:flex;align-items:center}
+.tel-riga{flex:1;min-height:90px;padding:4px 16px;border-bottom:1px solid #5C86B5;display:flex;align-items:center}
 .tel-dove{width:84px;flex:none;display:flex;flex-direction:column;font-size:15px;line-height:20px;font-weight:600;color:#C3D6EC}
 .tel-stato{color:#fff}
-.tel-nomi{flex:1;min-width:0;display:flex;flex-direction:column;font-size:18px;line-height:36px;font-weight:600}
-.tel-nomi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tel-punti{width:52px;flex:none;display:flex;flex-direction:column;text-align:right;font:800 36px/36px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
+/* Ogni squadra ha 36 px, quanto il suo punteggio: una riga oppure due da 18. */
+.tel-nomi{flex:1;min-width:0;display:grid;grid-auto-rows:36px;align-items:center;row-gap:8px;font-size:18px;line-height:18px;font-weight:600}
+.tel-nomi span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;padding-block:4px;margin-block:-4px}
+.tel-punti{width:52px;flex:none;display:flex;flex-direction:column;row-gap:8px;text-align:right;font:800 36px/36px 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
 .tel-torna{flex:none;height:48px;padding:0 16px;display:flex;align-items:center;font-size:17px;font-weight:600}
 .tel .tel-torna{text-decoration:underline;text-underline-offset:4px}
 .tel-testa{height:48px;flex:none;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
@@ -105,6 +106,8 @@ h1,h2{margin:0}
 @media (max-width:359px){
   .tel-titolo h1{font-size:22px;line-height:24px}
   .tel-squadra{gap:10px}
+  .tel-dove{width:72px}
+  .tel-nomi{font-family:'Barlow Condensed',Barlow,sans-serif}
   .tel-logo{width:44px;height:44px;font-size:32px}
   .tel-nome{font-size:24px;line-height:26px}
   .tel-grande{width:88px;font-size:80px;line-height:76px}

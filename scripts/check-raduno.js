@@ -131,6 +131,10 @@ const ok = async (nome, f) => { await f(); n++; };
     assert.deepStrictEqual([d.p, d.a, d.b, d.stato, d.prima, d.f], ['p2', 0, 0, 'attesa', null, { p1: [10, 10, 0, 0] }]);
     assert.strictEqual(S.prossima(d, T), ''); assert.strictEqual(S.inizia(c, 'p2'), c);
   });
+  await ok('segnapunti: i nomi vengono dallo stesso documento del punteggio', async () => {
+    assert.deepStrictEqual(S.nomi(DOC, 1, 'p9'), { p: 'p9', casa: ' Società 1 ', ospite: 'Società 2' });
+    assert.deepStrictEqual(S.nomi(DOC, 1, 'zz'), { p: 'zz', casa: '', ospite: '' });
+  });
   await ok('meglio dei 3: mai chiuso in parita\', a due set finisce, riapri rimette punti e set', async () => {
     let c = Object.assign(S.prendi(vuoto, 'u', 'Uno', T), { a: 15, b: 15, stato: 'corso' });
     assert.strictEqual(S.fine(c, 3), c); assert.strictEqual(S.fondo(c, 3, true).tasto, 'Ho capito');

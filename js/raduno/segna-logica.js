@@ -58,6 +58,12 @@
     return con(c, { a: 0, b: 0, sa: 0, sb: 0, stato: 'attesa', prima: null, p: id, f: f });
   }
 
+  /** I nomi della partita in corso, presi dal documento (d) insieme al punteggio: cosi' non arrivano mai dopo. */
+  function nomi(d, campo, p) {
+    var t = (d['t' + campo] || []).filter(function (x) { return x && x.id === p; })[0] || {}, s = d.squadre || {};
+    return { p: p, casa: (s[t.casa] || {}).nome || '', ospite: (s[t.ospite] || {}).nome || '' };
+  }
+
   function uguali(x, y) {
     var p = x.prima, q = y.prima;
     return ['a', 'b', 'sa', 'sb', 'stato', 'presa', 'p'].every(function (k) { return x[k] === y[k]; }) &&
@@ -82,5 +88,5 @@
   /** Il campo come lo prende chi comincia a segnare: punteggio invariato, presa piu' uno; se serve, la prima partita. */
   function prendi(c, uid, nome, turni) { return con(c, { chi: uid, nome: nome, presa: c.presa + 1, p: c.p || prossima(c, turni) }); }
 
-  return { punto: punto, puoFinire: puoFinire, fine: fine, puoRiaprire: puoRiaprire, riapri: riapri, uguali: uguali, fondo: fondo, prendi: prendi, prossima: prossima, inizia: inizia };
+  return { punto: punto, puoFinire: puoFinire, fine: fine, puoRiaprire: puoRiaprire, riapri: riapri, uguali: uguali, fondo: fondo, prendi: prendi, prossima: prossima, inizia: inizia, nomi: nomi };
 });
