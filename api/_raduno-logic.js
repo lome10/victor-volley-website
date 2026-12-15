@@ -87,8 +87,7 @@ function info(doc) {
 
 /* Sostituibile nei test e nella prova in locale: nessuno dei due tocca il database vero. */
 let leggi = async () => {
-  const { getFirestore } = require('firebase-admin/firestore');
-  const snap = await getFirestore(require('./_firebase').getApp()).collection('raduni').doc('corrente').get();
+  const snap = await require('./_firebase').getApp().firestore().collection('raduni').doc('corrente').get();
   return snap.exists ? snap.data() : null;
 };
 

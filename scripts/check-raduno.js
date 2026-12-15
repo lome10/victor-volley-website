@@ -150,6 +150,23 @@ const ok = async (nome, f) => { await f(); n++; };
     assert.strictEqual(S.fondo(f, 3, false).avviso, 'Partita finita, set 0-2');
     assert.deepStrictEqual([S.riapri(f).stato, S.riapri(f).sb, S.riapri(f).b], ['corso', 1, 1]);
   });
+  await ok('la lettura vera passa da _firebase con un account di servizio (finto, nessuna rete)', async () => {
+    const { privateKey } = require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const prima = process.env.FIREBASE_SERVICE_ACCOUNT;
+    process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'demo-vv', client_email: 'x@demo-vv.iam.gserviceaccount.com', private_key: privateKey });
+    const { DocumentReference } = require('firebase-admin/firestore');
+    const get = DocumentReference.prototype.get; let percorso = '';
+    DocumentReference.prototype.get = async function () { percorso = this.path; return { exists: true, data: () => DOC }; };
+    try {
+      const via = require.resolve('../api/_raduno-logic'); delete require.cache[via];
+      const res = { setHeader() {}, status(x) { res.stato = x; return res; }, json() { return res; } };
+      await require(via).gestisci({ method: 'GET', headers: {}, query: { raduno: '1' } }, res);
+      assert.deepStrictEqual([res.stato, percorso], [200, 'raduni/corrente']);
+    } finally {
+      DocumentReference.prototype.get = get;
+      if (prima === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT; else process.env.FIREBASE_SERVICE_ACCOUNT = prima;
+    }
+  });
   await ok('le pagine pubbliche non caricano il database, e l\'indirizzo sta solo in config.js', async () => {
     const r = path.join(__dirname, '..');
     for (const f of ['raduno.html', 'raduno-tv.html']) assert(!/firebase|db\.js|data\.js/.test(fs.readFileSync(path.join(r, f), 'utf8')), f);
