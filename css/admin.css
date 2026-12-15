@@ -2047,3 +2047,63 @@ button { font-family: var(--font-body); cursor: pointer; }
 .pres-edit-f input { font: inherit; padding: 8px 10px; border: 1px solid var(--a-border); border-radius: 8px; color: var(--a-text); background: var(--a-white, #fff); }
 .pres-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pres-event.is-cancelled summary { opacity: .75; }
+
+/* ================================================
+   RADUNO S3 (js/admin/raduno.js)
+================================================ */
+.ra-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ra-titolo { font-family: var(--font-head); font-size: 17px; font-weight: 700; color: var(--a-text); margin: 28px 0 10px; }
+.ra-titolo small { font-size: 13px; font-weight: 500; color: var(--a-muted); margin-left: 6px; }
+.ra-blocco, .ra-campo { background: var(--a-card); border-radius: var(--a-radius); box-shadow: var(--a-shadow); padding: 16px; }
+.ra-impostazioni { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
+.ra-impostazioni form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; justify-items: start; }
+.ra-impostazioni form > div { width: 100%; }
+#raCorpo .form-label { display: block; margin-bottom: 6px; }
+#raCorpo .form-input { width: 100%; }
+.ra-impostazioni fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ra-impostazioni fieldset label { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 14px; }
+.ra-aperto { font-size: 14px; margin-bottom: 10px; }
+.ra-squadre-form { display: flex; gap: 12px; align-items: end; margin-bottom: 14px; }
+.ra-squadre-form > div { flex: 1; min-width: 0; }
+.ra-squadre, .ra-segnapunti, .ra-partite { list-style: none; margin: 0; padding: 0; }
+.ra-squadre { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.ra-squadra { display: flex; align-items: center; gap: 10px; border: 1px solid var(--a-border); border-radius: 6px; padding: 8px; }
+.ra-squadra-nome { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ra-squadra-nome small { display: block; font-size: 12px; font-weight: 400; color: var(--a-muted); }
+.ra-logo { display: block; width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
+.ra-logo--vuoto { border: 1px dashed var(--a-muted); border-radius: 50%; }
+.ra-logo-riga { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.ra-logo-riga p { flex: 1; }
+.ra-niente { font-size: 13px; color: var(--a-muted); }
+.ra-campi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ra-campo header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 8px; font-size: 13px; color: var(--a-muted); }
+.ra-campo h3 { font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--a-text); }
+.ra-conto { margin-left: auto; }
+.ra-orfana { font-size: 13px; color: #B91C1C; margin-bottom: 10px; }
+.ra-partita { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--a-border); }
+.ra-posto { width: 18px; font-size: 13px; font-weight: 700; color: var(--a-muted); text-align: right; flex-shrink: 0; }
+.ra-nomi { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
+.ra-nomi > span { display: block; overflow-wrap: anywhere; }
+.ra-tasti { display: flex; gap: 4px; flex-shrink: 0; }
+.ra-nuova { display: grid; gap: 8px; border-top: 1px solid var(--a-border); padding-top: 12px; }
+.ra-nuova .btn-ghost { color: var(--a-blue-dark); justify-content: center; }
+.ra-incolla { margin-top: 10px; font-size: 13px; }
+.ra-incolla summary { cursor: pointer; padding: 6px 0; color: var(--a-blue-dark); }
+.ra-incolla form { display: grid; gap: 8px; padding-top: 6px; }
+.ra-incolla .btn-ghost { justify-content: center; }
+.ra-segnapunti { columns: 3 220px; }
+.ra-segnapunti label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.ra-segnapunti small { color: var(--a-muted); }
+#sectionRaduno :is(button, input, select, textarea):focus-visible { outline: 3px solid var(--a-blue-dark); outline-offset: 2px; }
+@media (max-width: 1200px) {
+  .ra-campi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ra-impostazioni { grid-template-columns: 1fr 1fr; }
+  .ra-impostazioni form { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) {
+  .ra-campi, .ra-impostazioni, .ra-impostazioni form { grid-template-columns: minmax(0, 1fr); }
+  .ra-squadre-form { flex-direction: column; align-items: stretch; }
+  .ra-campo .btn-icon, .ra-squadra .btn-icon { width: 44px; height: 44px; }
+  .ra-segnapunti label, .ra-impostazioni fieldset label { min-height: 44px; }
+  #sectionRaduno .form-input { font-size: 16px; }
+}

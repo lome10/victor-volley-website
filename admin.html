@@ -9,7 +9,7 @@
   <link rel="preload" href="/assets/fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/manrope-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css?v=c0ba2518">
-  <link rel="stylesheet" href="/css/admin.css?v=c8ae49c3">
+  <link rel="stylesheet" href="/css/admin.css?v=d2a3e68c">
   <link rel="stylesheet" href="/css/dirigenti.css?v=be786146">
 </head>
 <body>
@@ -105,6 +105,10 @@
           <a href="#" class="admin-nav-item" data-section="bacheca">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
             Bacheca
+          </a>
+          <a href="#" class="admin-nav-item" data-section="raduno">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M12 12c0-4 2-7 5.5-8M12 12c-3.5 2-7 1.5-9-1M12 12c3.5 2 4.5 5.5 3 8.5"/></svg>
+            Raduno S3
           </a>
           <a href="#" class="admin-nav-item" data-section="galleria">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
@@ -653,6 +657,54 @@
       <!-- ---- BACHECA (task board) ---- -->
       <section id="sectionBacheca" class="admin-section is-hidden">
         <div class="kb-board" id="kbBoard"></div>
+      </section>
+
+      <!-- ---- RADUNO S3 ---- -->
+      <section id="sectionRaduno" class="admin-section is-hidden">
+        <p id="raStato" class="ra-nascosto" role="status"></p>
+        <div id="raVuoto" class="empty-state"></div>
+        <div id="raCorpo" class="is-hidden">
+          <div class="ra-blocco ra-impostazioni">
+            <form id="raTestiForm">
+              <div><label for="raTitolo" class="form-label">Titolo</label><input type="text" id="raTitolo" class="form-input" maxlength="40" required autocomplete="off"></div>
+              <div><label for="raQuando" class="form-label">Quando</label><input type="text" id="raQuando" class="form-input" maxlength="60" autocomplete="off"></div>
+              <button type="submit" class="btn-ghost">Salva titolo e data</button>
+            </form>
+            <fieldset>
+              <legend class="form-label">Come si gioca</legend>
+              <label><input type="radio" name="raFormula" id="raFormula1" aria-describedby="raFormulaNota"> Set unico</label>
+              <label><input type="radio" name="raFormula" id="raFormula3" aria-describedby="raFormulaNota"> Al meglio dei 3 set</label>
+              <p id="raFormulaNota" class="form-hint"></p>
+            </fieldset>
+            <div>
+              <h3 class="form-label">Segnapunti</h3>
+              <p id="raAperto" class="ra-aperto"></p>
+              <button type="button" id="raApri" class="btn-primary"></button>
+              <button type="button" id="raAzzera" class="btn-ghost is-hidden">Azzera i punteggi</button>
+            </div>
+          </div>
+
+          <h2 class="ra-titolo">Squadre <small id="raSquadreConto"></small></h2>
+          <div class="ra-blocco">
+            <form id="raSquadreForm" class="ra-squadre-form">
+              <div>
+                <label for="raSquadreNuove" class="form-label">Aggiungi squadre, una per riga (solo nomi di società, mai di bambini)</label>
+                <textarea id="raSquadreNuove" class="form-input" rows="3"></textarea>
+              </div>
+              <button type="submit" class="btn-primary">Aggiungi squadre</button>
+            </form>
+            <ul id="raSquadre" class="ra-squadre"></ul>
+          </div>
+
+          <h2 class="ra-titolo">Partite <small>in ordine di gioco, campo per campo</small></h2>
+          <div id="raCampi" class="ra-campi"></div>
+
+          <h2 class="ra-titolo">Chi può segnare</h2>
+          <div class="ra-blocco">
+            <button type="button" id="raSegnapuntiMostra" class="btn-ghost">Mostra l'elenco</button>
+            <ul id="raSegnapunti" class="ra-segnapunti"></ul>
+          </div>
+        </div>
       </section>
 
       <!-- ---- RICEVUTE ---- -->
@@ -2635,6 +2687,46 @@
     </div>
   </div>
 
+  <!-- MODAL: raduno S3, partita e squadra -->
+  <div id="raPartitaModal" class="dg-modal is-hidden">
+    <form id="raPartitaForm" novalidate>
+      <div class="dg-modal-head">
+        <h3 id="raPartitaTitolo">Modifica partita</h3>
+        <button type="button" data-chiudi class="dg-btn-icon-only" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="dg-modal-body">
+        <div class="dg-form-group"><label for="raPartitaCasa" class="dg-form-label">Prima squadra</label><select id="raPartitaCasa" class="dg-form-input"></select></div>
+        <div class="dg-form-group"><label for="raPartitaOspite" class="dg-form-label">Seconda squadra</label><select id="raPartitaOspite" class="dg-form-input"></select></div>
+        <div class="dg-form-group"><label for="raPartitaCampo" class="dg-form-label">Campo</label><select id="raPartitaCampo" class="dg-form-input" aria-describedby="raPartitaNota"></select></div>
+        <p id="raPartitaNota" class="dg-muted"></p>
+      </div>
+      <div class="dg-modal-actions">
+        <button id="raPartitaTogli" type="button" class="dg-btn-ghost dg-btn-ghost--danger" style="margin-right:auto">Togli</button>
+        <button type="button" data-chiudi class="dg-btn-ghost">Annulla</button>
+        <button id="raPartitaSalva" type="submit" class="dg-btn-primary">Salva</button>
+      </div>
+    </form>
+  </div>
+  <div id="raSquadraModal" class="dg-modal is-hidden">
+    <form id="raSquadraForm" novalidate>
+      <div class="dg-modal-head">
+        <h3>Modifica squadra</h3>
+        <button type="button" data-chiudi class="dg-btn-icon-only" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="dg-modal-body">
+        <div class="dg-form-group"><label for="raSquadraNome" class="dg-form-label">Nome</label><input type="text" id="raSquadraNome" class="dg-form-input" maxlength="60" autocomplete="off"></div>
+        <div class="ra-logo-riga"><span id="raSquadraLogo"></span><p id="raSquadraLogoStato" class="dg-muted" role="status"></p><button type="button" id="raSquadraSenza" class="dg-btn-ghost">Togli logo</button></div>
+        <div class="dg-form-group"><label for="raSquadraSito" class="dg-form-label">Usa un logo già nel sito</label><select id="raSquadraSito" class="dg-form-input"></select></div>
+        <div class="dg-form-group"><label for="raSquadraFile" class="dg-form-label">Oppure carica un'immagine</label><input type="file" id="raSquadraFile" class="dg-form-input" accept="image/png,image/jpeg,image/webp"></div>
+      </div>
+      <div class="dg-modal-actions">
+        <button id="raSquadraTogli" type="button" class="dg-btn-ghost dg-btn-ghost--danger" style="margin-right:auto">Togli squadra</button>
+        <button type="button" data-chiudi class="dg-btn-ghost">Annulla</button>
+        <button id="raSquadraSalva" type="submit" class="dg-btn-primary">Salva</button>
+      </div>
+    </form>
+  </div>
+
   <!-- MODAL: nuova ricevuta -->
   <div id="ricModal" class="dg-modal is-hidden">
     <div class="dg-modal-head">
@@ -2807,16 +2899,18 @@
   <script src="/js/config.js?v=24603e80"></script>
   <script src="/js/photodb.js?v=f9bd1e22"></script>
   <script src="/js/password-occhio.js?v=90e3c373"></script>
-  <script src="/js/admin.js?v=2744f987"></script>
+  <script src="/js/admin.js?v=fe7f885c"></script>
   <script src="/js/admin/prezzi-calc.js?v=681fbe4b"></script>
   <script src="/js/admin/tesseramenti-calc.js?v=905835f5"></script>
   <script src="/js/admin/compleanni-calc.js?v=37977f7c"></script>
   <script src="/js/presenze-stat.js?v=6dab1972"></script>
   <script src="/js/admin/atleti.js?v=525aec00"></script>
-  <script src="/js/admin/cms.js?v=f05795e7"></script>
+  <script src="/js/admin/cms.js?v=54ce5617"></script>
   <script src="/js/admin/pianoeditoriale.js?v=263db8cd"></script>
   <script src="/js/admin/allenatori.js?v=54f97df7"></script>
   <script src="/js/admin/bacheca.js?v=ce032ba0"></script>
+  <script src="/js/admin/raduno-calc.js?v=aa218717"></script>
+  <script src="/js/admin/raduno.js?v=44775ba3"></script>
   <script src="/js/admin/budget/state.js?v=f021824a"></script>
   <script src="/js/admin/budget/riepilogo.js?v=a6f6637f"></script>
   <script src="/js/admin/budget/sponsor.js?v=31d9ce81"></script>

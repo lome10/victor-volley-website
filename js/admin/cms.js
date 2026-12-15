@@ -2344,7 +2344,8 @@
     renderStagioni: renderStagioni,
     renderMaglia: renderMaglia,
     renderSponsor: renderSponsor,
-    migrateFieldIfBase64: _migrateFieldIfBase64
+    migrateFieldIfBase64: _migrateFieldIfBase64,
+    logoPng: convertLogoToPng
   };
 
 })();
