@@ -51,7 +51,12 @@ prova('elenco incollato: più separatori, tutto o niente, una sola scrittura', (
   assert.strictEqual(r.registro[0].dopo, 'Alfa - Beta, Gamma - Delta, Alfa - Delta, Beta - Gamma');
   assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - Beta\nAlfa - Sconosciuta'), /Sconosciuta/);
   assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa Beta'), /Non capisco/);
-  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - Olimpia S.B.V. - A'), /Non capisco/);
+  const nome = (r) => r.registro[0].dopo;
+  assert.strictEqual(nome(R.aggiungiElenco(d, 2, 'Alfa - Olimpia S.B.V. - A')), 'Alfa - Olimpia S.B.V. - A');
+  assert.strictEqual(nome(R.aggiungiElenco(d, 2, 'olimpia s.b.v. - a - Alfa')), 'Olimpia S.B.V. - A - Alfa');
+  assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - Olimpia - B'), /Non capisco/);
+  const e = fa(d, R.aggiungiSquadre(d, ['A', 'Alfa - Olimpia S.B.V.'], {}));
+  assert.throws(() => R.aggiungiElenco(e, 2, 'Alfa - Olimpia S.B.V. - A'), /Non capisco/);   /* due letture possibili: non si indovina */
   assert.strictEqual(R.aggiungiElenco(d, 2, 'Alfa;Olimpia S.B.V. - A').registro.length, 1);
   assert.throws(() => R.aggiungiElenco(d, 2, 'Alfa - alfa'), /due volte/); assert.throws(() => R.aggiungiElenco(d, 2, ' \n'), /almeno una/);
 });

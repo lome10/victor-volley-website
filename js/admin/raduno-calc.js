@@ -98,18 +98,30 @@
     return esito(una('t' + n, turni(d, n).concat([t])), nomeCampo(n), null, titoloPartita(d, t));
   }
 
+  function conNome(d, nome) {
+    nome = pulisci(nome, 60);
+    return Object.keys(d.squadre || {}).filter(function (s) { return uguali(d.squadre[s].nome, nome); })[0];
+  }
+  /** Le due squadre di una riga. Il trattino può stare anche dentro un nome: vale il taglio che dà due squadre dell'elenco. */
+  function taglia(d, riga) {
+    if (/[\t;]/.test(riga)) { var p = riga.split(/[\t;]+/); return p.length === 2 ? p : null; }
+    var segno = /\s+(?:[-–—]|vs\.?)(?=\s)/gi, tagli = [], m;
+    while ((m = segno.exec(riga))) tagli.push([riga.slice(0, m.index), riga.slice(segno.lastIndex)]);
+    if (tagli.length < 2) return tagli[0] || null;
+    var buoni = tagli.filter(function (t) { return conNome(d, t[0]) && conNome(d, t[1]); });
+    return buoni.length === 1 ? buoni[0] : null;
+  }
+
   /** Tante partite insieme, una per riga: «Alfa - Beta» (va bene anche tabulazione, punto e virgola o «vs»).
       Se una riga non si capisce non si aggiunge niente: si dice quale, e si corregge. */
   function aggiungiElenco(d, n, testo, caso) {
     var copia = d, righe = String(testo || '').split('\n').map(function (r) { return r.trim(); }).filter(Boolean), nomi = [];
     if (!righe.length) no('Scrivi almeno una partita.');
     righe.forEach(function (riga) {
-      var due = riga.split(/[\t;]/.test(riga) ? /[\t;]+/ : /\s+(?:[-–—]|vs\.?)\s+/i);
-      if (due.length !== 2) no('Non capisco «' + riga + '»: scrivi le due squadre separate da un trattino con gli spazi, per esempio Alfa - Beta.');
+      var due = taglia(d, riga);
+      if (!due) no('Non capisco «' + riga + '»: scrivi le due squadre separate da un trattino con gli spazi, oppure da un punto e virgola: Alfa; Beta.');
       var id = due.map(function (nome) {
-        nome = pulisci(nome, 60);
-        var k = Object.keys(d.squadre || {}).filter(function (s) { return uguali(d.squadre[s].nome, nome); })[0];
-        return k || no('La squadra «' + nome + '» non è nell’elenco: prima aggiungila, oppure controlla come è scritta.');
+        return conNome(d, nome) || no('La squadra «' + pulisci(nome, 60) + '» non è nell’elenco: prima aggiungila, oppure controlla come è scritta.');
       });
       if (id[0] === id[1]) no('In «' + riga + '» c’è due volte la stessa squadra.');
       var r = aggiungi(copia, n, id[0], id[1], caso);
