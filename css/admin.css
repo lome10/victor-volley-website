@@ -2058,6 +2058,8 @@ button { font-family: var(--font-body); cursor: pointer; }
 .ra-impostazioni { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
 .ra-impostazioni form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; justify-items: start; }
 .ra-impostazioni form > div { width: 100%; }
+#raCorpo .form-label { display: block; margin-bottom: 6px; }
+#raCorpo .form-input { width: 100%; }
 .ra-impostazioni fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ra-impostazioni fieldset label { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 14px; }
 .ra-aperto { font-size: 14px; margin-bottom: 10px; }
@@ -2084,7 +2086,7 @@ button { font-family: var(--font-body); cursor: pointer; }
 .ra-nomi > span { display: block; overflow-wrap: anywhere; }
 .ra-tasti { display: flex; gap: 4px; flex-shrink: 0; }
 .ra-nuova { display: grid; gap: 8px; border-top: 1px solid var(--a-border); padding-top: 12px; }
-.ra-nuova .btn-primary { justify-content: center; }
+.ra-nuova .btn-ghost { color: var(--a-blue-dark); justify-content: center; }
 .ra-segnapunti { columns: 3 220px; }
 .ra-segnapunti label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
 .ra-segnapunti small { color: var(--a-muted); }

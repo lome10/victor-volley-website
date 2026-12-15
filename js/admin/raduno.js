@@ -221,7 +221,7 @@
       '<form class="ra-nuova" aria-label="Nuova partita sul campo ' + n + '">' +
         '<label for="raCasa' + n + '" class="ra-nascosto">Prima squadra</label><select id="raCasa' + n + '" class="form-input"></select>' +
         '<label for="raOspite' + n + '" class="ra-nascosto">Seconda squadra</label><select id="raOspite' + n + '" class="form-input"></select>' +
-        '<button type="submit" class="btn-primary">Aggiungi partita</button></form></section>';
+        '<button type="submit" class="btn-ghost">Aggiungi partita</button></form></section>';
   }).join('');
 
   /* ---------------- partite ---------------- */
