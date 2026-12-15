@@ -11,7 +11,8 @@
  * Usa gli emulatori ufficiali di Firestore e degli accessi (progetto finto demo-vv) con le regole di firestore.rules.
  * La configurazione vera di Firebase viene SOSTITUITA mentre si serve la pagina: nei file del sito non c'e' traccia
  * dell'emulatore. Accessi finti: uno, due, quattro, cinque, sei, sette @prova.test (abilitati), tre@prova.test (non abilitato), password
- * prova-raduno. /prova?set=3 riscrive il documento dell'emulatore.
+ * prova-raduno. /prova?set=3 riscrive il documento dell'emulatore; /prova?vuoto=1 lo toglie (pannello da zero).
+ * Pannello (/admin/raduno): capo@prova.test (dirigente), stessa password. I loghi caricati restano in memoria: niente Cloudinary.
  */
 const http = require('http');
 const fs = require('fs');
@@ -31,6 +32,7 @@ const sitemap = require('../api/sitemap');
 const PUNTI = [[7, 5], [11, 9], [14, 12], [6, 8], [10, 10], [13, 9]];
 const SET = [[0, 0], [1, 0], [0, 1], [0, 0], [1, 1], [0, 0]];
 const LUNGHI = ['Polisportiva Volley Santa Maria di Leuca', 'A.S.D. Pallavolo Volley Calimera', 'Salento Best Volley Taviano', 'Scuola di Pallavolo Serra dei Giardini', 'Olimpia S.B.V. Galatina'];
+const caricati = [];      /* loghi caricati dal pannello durante la prova */
 let scenario = {}, punti, letture = 0, richieste = 0, versione = 1, salva = async () => {};
 async function da_capo(s) { scenario = s; punti = PUNTI.map((p) => p.slice()); versione++; await salva(); }
 
@@ -64,14 +66,17 @@ async function emulatori() {
   const { initializeApp } = require('firebase-admin/app');
   const db = require('firebase-admin/firestore').getFirestore(initializeApp({ projectId: 'demo-vv' }));
   const fire = process.env.FIRESTORE_EMULATOR_HOST, accessi = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const accesso = async (nome) => (await fetch('http://' + accessi + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=finta', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: nome + '@prova.test', password: 'prova-raduno', returnSecureToken: true })
+  }).then((x) => x.json())).localId;
   for (const [nome, attivo] of [['uno', true], ['due', true], ['tre', false], ['quattro', true], ['cinque', true], ['sei', true], ['sette', true]]) {
-    const r = await fetch('http://' + accessi + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=finta', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: nome + '@prova.test', password: 'prova-raduno', returnSecureToken: true })
-    }).then((x) => x.json());
-    await db.doc('raduniSegnapunti/' + r.localId).set({ nome: nome[0].toUpperCase() + nome.slice(1), attivo });
+    await db.doc('raduniSegnapunti/' + await accesso(nome)).set({ nome: nome[0].toUpperCase() + nome.slice(1), attivo });
   }
+  await db.doc('dirigenti/' + await accesso('capo')).set({ nome: 'Capo', cognome: 'Finto', email: 'capo@prova.test' });
+  /* Una partita in calendario: da qui il pannello prende i loghi delle squadre che conosce gia'. */
+  await db.doc('partite/m1').set({ id: 'm1', squadra_casa: 'Victor Volley', squadra_ospite: 'Cutrofiano Volley', logo_casa: 'assets/logo.png', logo_ospite: 'assets/squadre/cutrofiano-volley.png', data: '2026-11-01', ora: '18:30', stato: 'programmata', categoria: 'U14', stagione: '2026/2027' });
   const ref = db.doc('raduni/corrente');
-  salva = () => ref.set(documento());
+  salva = () => scenario.vuoto ? ref.delete() : ref.set(documento());
   L.azzera(async () => { letture++; if (scenario.giu) throw new Error('database giu\' (finto)'); const s = await ref.get(); return s.exists ? s.data() : null; });
   configFinta = "firebase.initializeApp({apiKey:'finta',projectId:'demo-vv',authDomain:'demo-vv.test'});window.db=firebase.firestore();window.db.useEmulator('127.0.0.1'," + fire.split(':')[1] +
     ");if(typeof firebase.auth==='function'){window.auth=firebase.auth();window.auth.useEmulator('http://127.0.0.1:" + accessi.split(':')[1] + "',{disableWarnings:true});}";
@@ -84,7 +89,11 @@ if (!EMULATORE) {
 }
 
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-let csp = JSON.parse(fs.readFileSync(path.join(radice, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/((?!admin).*)').headers[0].value;
+const regole = JSON.parse(fs.readFileSync(path.join(radice, 'vercel.json'), 'utf8')).headers;
+const cspDi = (fonte) => regole.find((h) => h.source === fonte).headers.find((h) => h.key === 'Content-Security-Policy').value;
+let csp = cspDi('/((?!admin).*)'), cspAdmin = cspDi('/admin/:path*');
+/* Aggiunto in fondo a js/photodb.js: il caricamento va a questa prova e non a Cloudinary. */
+const CARICA = "\n;window.PhotoDB.uploadImage=function(b){return fetch('/prova-logo',{method:'POST',body:b}).then(function(r){return r.text();}).then(function(u){return {secure_url:u};});};";
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -100,15 +109,31 @@ const server = http.createServer(async (req, res) => {
     return sitemap({ method: req.method, headers: req.headers, query: Object.assign({ raduno: '1' }, Object.fromEntries(u.searchParams)) }, res);
   }
   if (configFinta && u.pathname === '/js/firebase-config.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(configFinta); }
-  let f = path.join(radice, decodeURIComponent(u.pathname));
+  if (configFinta && u.pathname === '/prova-logo' && req.method === 'POST') {
+    const pezzi = [];
+    for await (const x of req) pezzi.push(x);
+    return res.end('/assets/prova/' + caricati.push(Buffer.concat(pezzi)) + '.png');
+  }
+  const logo = /^\/assets\/prova\/(\d+)\.png$/.exec(u.pathname);
+  if (logo && caricati[logo[1] - 1]) { res.setHeader('Content-Type', 'image/png'); return res.end(caricati[logo[1] - 1]); }
+  if (configFinta && u.pathname === '/js/photodb.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(fs.readFileSync(path.join(radice, 'js/photodb.js'), 'utf8') + CARICA); }
+  /* /admin/... e' una pagina sola, come su Vercel. Solo con gli emulatori: senza, userebbe il database vero. */
+  const admin = /^\/admin(\/[a-z0-9-]+)*\/?$/.test(u.pathname);
+  if (admin && !configFinta) { res.statusCode = 404; return res.end('Il pannello si prova solo con --emulatore'); }
+  let f = path.join(radice, admin ? 'admin' : decodeURIComponent(u.pathname));
   if (!path.extname(f)) f += '.html';
+  if (f === path.join(radice, 'admin.html') && !configFinta) { res.statusCode = 404; return res.end('404'); }
   if (!f.startsWith(radice + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.statusCode = 404; return res.end('404'); }
   res.setHeader('Content-Type', TIPI[path.extname(f)] || 'application/octet-stream');
-  res.setHeader('Content-Security-Policy', csp);
+  res.setHeader('Content-Security-Policy', admin ? cspAdmin : csp);
   res.end(fs.readFileSync(f));
 });
 (async () => {
-  if (EMULATORE) csp = csp.replace("connect-src 'self'", "connect-src 'self'" + await emulatori()).replace(/ https:\/\/\*\.(googleapis|firebaseio)\.com/g, '');
+  if (EMULATORE) {
+    const finti = await emulatori();
+    const chiudi = (c) => c.replace("connect-src 'self'", "connect-src 'self'" + finti).replace(/ https:\/\/\*\.(googleapis|firebaseio)\.com/g, '');
+    csp = chiudi(csp); cspAdmin = chiudi(cspAdmin);
+  }
   await da_capo({});
-  server.listen(porta, '127.0.0.1', () => console.log('Prova con punteggi finti: http://127.0.0.1:' + porta + '/raduno-tv, /raduno' + (EMULATORE ? ', /raduno-segna' : '')));
+  server.listen(porta, '127.0.0.1', () => console.log('Prova con punteggi finti: http://127.0.0.1:' + porta + '/raduno-tv, /raduno' + (EMULATORE ? ', /raduno-segna, /admin/raduno' : '')));
 })();
